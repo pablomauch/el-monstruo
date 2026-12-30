@@ -119,6 +119,7 @@ details.mini{margin:0}details.mini summary{font-size:17px}
 #elegido>div{flex:1;min-width:0;display:grid;gap:8px}
 #curl{overflow-wrap:anywhere}
 @media(max-width:560px){#elegido{flex-direction:column}}
+textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--foco);background:var(--hondo);border:2px solid #5a3f7d;border-radius:6px;padding:10px 12px;resize:vertical}
 
 </style>
 </head>
@@ -248,9 +249,10 @@ details.mini{margin:0}details.mini summary{font-size:17px}
   <div id="zocalo"><span id="z1"></span><span id="z2"></span></div>
 </div>
 
+<script src="pancartas.js"></script>
 <script>
 'use strict';
-const VERSION='0.5.0';
+const VERSION='0.6.0';
 const $=id=>document.getElementById(id);
 const canal=new BroadcastChannel('el-monstruo');
 const ES_TV=new URLSearchParams(location.search).has('escenario');
@@ -530,7 +532,7 @@ function panel(){
 
   const FASES={cerrado:'La pantalla del TV está cerrada',telon:'Falta abrir el telón: haz clic en la ventana del TV',descanso:'Escenario listo',obertura:'Obertura',presenta:'Presentando a',canta:'En escena',voto:'¿Qué dice el Monstruo?',premio:'Entregando el veredicto a'};
   function pintar(){
-    guardar();
+    guardar(); document.body.dataset.fase=fase;
     const ab=fase!=='cerrado', f=(id,v)=>$(id).hidden=!v, hay=S.cola.some(x=>!x.error);
     $('conex').textContent=ab?'Pantalla del TV conectada':''; $('conex').className='nota bien'; f('abrir',!ab);
     $('efase').textContent=FASES[fase]; $('equien').textContent=ahora?ahora.quien:''; $('etema').textContent=ahora?ahora.titulo:(fase==='cerrado'?'Esta ventana es tu control. La pantalla del TV es otra ventana, la que ve el público: ábrela y arrástrala al televisor.':fase==='descanso'&&!hay?'Agrega un tema para empezar.':'');
@@ -583,6 +585,7 @@ function panel(){
   motor(); if(S.cfg.motor==='eleven'&&Claves.lee().eleven)$('config').addEventListener('click',cargaVoces,{once:true});
   $('kyt').value=Claves.lee().yt||''; $('guardaYt').onclick=async()=>{Claves.pon('yt',$('kyt').value.trim());if(!$('kyt').value.trim())return di('eyt','Pega primero la clave.','mal');di('eyt','Probando…');try{await yapi('videos',{part:'id',id:'dKk5cNO0NU0'});di('eyt','Funciona. Ya puedes buscar desde el panel.','bien')}catch(e){di('eyt',e.message,'mal')}};
   $('sesion').onclick=()=>window.open('https://www.youtube.com/','yt-sesion','width=980,height=760');
+  window.Pancartas?.panel({cfg,S,tv});
   pintar(); tv('ping');
   window._limpiar=limpiar; window._id=idDe;
 }
@@ -650,7 +653,7 @@ function Mundo(caja){
   const VS=`#version 300 es
   void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
   const FS=`#version 300 es
-  precision highp float; out vec4 o; uniform sampler2D A,S,L; uniform vec2 R; uniform vec3 cA,cS,tint; uniform float mx,t,flash,blur,bob,e,amt,hz;
+  precision highp float; out vec4 o; uniform sampler2D A,S,L,P; uniform float pv; uniform vec2 R; uniform vec3 cA,cS,tint; uniform float mx,t,flash,blur,bob,e,amt,hz;
   float h(float n){return fract(sin(n*127.1)*43758.5453);} float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
   vec2 uvd(vec3 c){vec2 p=gl_FragCoord.xy/R-.5;p.y=-p.y;float ar=R.x/R.y,ia=1.7768;vec2 s=ar>ia?vec2(1.,ia/ar):vec2(ar/ia,1.);return c.xy+p*s/c.z;}
@@ -661,17 +664,19 @@ function Mundo(caja){
     float ciu=(1.-smoothstep(.28,.33,u.y))*smoothstep(.08,.12,u.y)*(1.-smoothstep(.58,.62,u.x)); c*=1.+ciu*smoothstep(.4,.8,m)*sin(t*2.+r*50.)*.25;
     vec2 q=(u-vec2(.4085,.477))/vec2(.1777,.111); if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.)c*=1.1+.35*sin(q.x*9.-t*4.+q.y*5.);
     return c;}
-  vec3 escena(vec2 u){
+  vec3 escena(vec2 u){ vec2 u0=u;
     float cr=smoothstep(.862,.93,u.y); u.y+=cr*bob*.0085*sin(t*8.+sin(u.x*31.)*2.6+u.x*17.); u.x+=cr*bob*.002*sin(t*4.+u.x*40.);
     float lado=(1.-smoothstep(.219,.224,u.x)+smoothstep(.777,.782,u.x))*smoothstep(.42,.45,u.y)*(1.-smoothstep(.70,.72,u.y));
     vec2 v=u; v.y+=lado*.0045*sin(u.x*34.+t*2.); vec3 c=texture(S,v).rgb; float d=abs(u.x-.5);
     c*=1.+lado*sin(d*46.-t*(3.+e*5.)+u.y*16.)*(.3+e*.18); c*=1.+lado*e*.08;
     float m=max(c.r,max(c.g,c.b)), arco=1.-smoothstep(.36,.40,u.y);
-    c*=1.+arco*smoothstep(.45,.9,m)*sin(t*(3.+e*11.)+n2(vec2(u.x*42.,3.))*26.)*(.2+e*.3);
+    c*=1.+arco*smoothstep(.45,.9,m)*sin(t*(3.+e*11.)+n2(u*vec2(15.,9.))*30.)*(.2+e*.3);
     vec2 q=(u-vec2(${LED.x},${LED.y}))/vec2(${LED.w},${LED.h}), qc=clamp(q,0.,1.);
     if(q==qc){vec2 g=fract(q*vec2(592.,220.))-.5; float pt=1.-smoothstep(.18,.62,length(g))*.32; vec3 w=texture(L,q).rgb; c=c*.3+w*pt*1.12+textureLod(L,q,4.).rgb*.22;}
     else{float ds=length((q-qc)*vec2(2.69,1.)); c+=textureLod(L,qc,5.5).rgb*exp(-ds*6.)*.45;
       float ry=(u.y-.7135)/.142; if(ry>0.&&ry<1.){vec2 rq=vec2(q.x+.006*sin(u.y*260.+t*3.)+.01*(n2(u*vec2(60.,300.))-.5),1.-ry*.95); if(rq.x>0.&&rq.x<1.)c+=textureLod(L,rq,2.2+ry*2.).rgb*(1.-ry)*.62;}}
+    /* capa entre el escenario y el público (pancartas): las cabezas quedan delante */
+    if(pv<1.&&u0.y>pv){vec4 k=texture(P,vec2(u0.x,(u0.y-pv)/(1.-pv)));float cab=smoothstep(.868,.90,u.y)*(1.-smoothstep(.10,.30,m));k*=1.-cab;c=c*(1.-k.a)+k.rgb*.92;}
     return c;}
   vec3 haces(vec2 u){vec3 s=vec3(0);float hu=.55+.6*n2(u*vec2(5.,4.)+vec2(t*.12,-t*.05));
     for(int i=0;i<8;i++){float k=float(i),x=.17+.66*k/7.;vec2 oo=vec2(x,.265+.85*(x-.5)*(x-.5));float an=(x-.5)*-1.1+sin(t*(.55+e*1.5)+k*1.9)*(.35+e*.25);vec2 dr=vec2(sin(an),cos(an)),d=(u-oo)*vec2(1.777,1.);float al=dot(d,dr);if(al<0.)continue;float pe=dot(d,vec2(dr.y,-dr.x)),w=.005+al*.055;
@@ -687,9 +692,9 @@ function Mundo(caja){
   if(gl){
     pr=gl.createProgram(); for(const[ty,s]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){const h=gl.createShader(ty);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(h));gl.attachShader(pr,h)}
     gl.linkProgram(pr);gl.useProgram(pr);gl.bindVertexArray(gl.createVertexArray());
-    for(const n of['A','S','L','R','cA','cS','tint','mx','t','flash','blur','bob','e','amt','hz'])U[n]=gl.getUniformLocation(pr,n);
-    for(let i=0;i<3;i++){tex[i]=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex[i]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([13,6,23,255]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}
-    ['A','S','L'].forEach((n,i)=>gl.uniform1i(U[n],i));
+    for(const n of['P','pv','A','S','L','R','cA','cS','tint','mx','t','flash','blur','bob','e','amt','hz'])U[n]=gl.getUniformLocation(pr,n);
+    for(let i=0;i<4;i++){tex[i]=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex[i]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([13,6,23,255]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}
+    ['A','S','L','P'].forEach((n,i)=>gl.uniform1i(U[n],i));
   }else{falla=true;cv.style.background='url(img/escenario.jpg) center/cover'}
   M.listo=Promise.all(['aerea','escenario'].map((n,i)=>new Promise(r=>{const g=new Image();g.onload=()=>{if(gl){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex[i]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,g);gl.generateMipmap(gl.TEXTURE_2D)}r()};g.onerror=r;g.src='img/'+n+'.jpg'})));
   const medir=()=>{const w=Math.min(M.tope||1920,innerWidth);M.W=cv.width=fx.width=w;M.H=cv.height=fx.height=Math.round(w*innerHeight/innerWidth)}; medir(); addEventListener('resize',medir);
@@ -800,6 +805,8 @@ function Mundo(caja){
     const gS=lim(vv),gA=lim(M.cA), rS=M.cS,rA=M.cA; M.cS=gS;M.cA=gA;
     if(M.mix>0)pantalla(t);
     if(gl){gl.viewport(0,0,M.W,M.H);if(M.mix>0){gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,tex[2]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,lc);gl.generateMipmap(gl.TEXTURE_2D)}
+      if(M.capa&&M.mix>0){gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,tex[3]);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,M.capa.c);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)}
+      gl.uniform1f(U.pv,M.capa?M.capa.v0:2);
       gl.uniform2f(U.R,M.W,M.H);gl.uniform3fv(U.cA,gA);gl.uniform3fv(U.cS,gS);gl.uniform3fv(U.tint,M.tint);gl.uniform1f(U.mx,M.mix);gl.uniform1f(U.t,t%1000);gl.uniform1f(U.flash,M.flash);gl.uniform1f(U.blur,M.blur);gl.uniform1f(U.bob,M.bob);gl.uniform1f(U.e,M.ener);gl.uniform1f(U.amt,M.amt);gl.uniform1f(U.hz,M.haces);gl.drawArrays(gl.TRIANGLES,0,3)}
     efectos(t,dt); M.cS=rS;M.cA=rA;
   };
@@ -931,14 +938,16 @@ function escenario(){
     else if(m.t==='descanso')descanso(m);
     else if(m.t==='obertura')obertura();
     else if(m.t==='prueba')prueba();
+    else if(m.t==='pancarta')pancartas?.levanta();
     else if(m.t==='sig'){sig=m.sig;zocalo()}
     else if(m.t==='pausa')yt.pauseVideo(); else if(m.t==='sigue')yt.playVideo();
     else if(m.t==='final')yt.seekTo(Math.max(0,yt.getDuration()-10),true);
     else if(m.t==='terminar'){if(fase==='canta')voto()}
   };
+  const pancartas=window.Pancartas?.tv({M,cfg:()=>C,fase:()=>fase});
   addEventListener('pagehide',()=>pn('adios'));
   document.addEventListener('dblclick',()=>document.fullscreenElement||completa());
-  pn('hola'); window._M=M;
+  pn('hola'); window._M=M; window._pc=pancartas;
 }
 ES_TV?escenario():panel();
 </script>
