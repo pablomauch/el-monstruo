@@ -99,15 +99,26 @@ dialog::backdrop{background:#0d0617cc}
 .aj h3{font:700 20px/1.2 var(--texto);margin-bottom:12px;color:#ffc58a}
 details.mini{margin:0}details.mini summary{font-size:17px}
 .pasos{list-style:decimal;padding-left:22px;margin-top:8px}.pasos li{margin-bottom:6px}
-#res{margin-bottom:16px}
-#rl{max-height:430px;overflow:auto;margin-top:8px}
-#rl li{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid #4b3268;flex-wrap:wrap}
-#rl li>div{flex:1;min-width:120px}
-#rl b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25}
-.mira{position:relative;border:0;padding:0;background:#000;border-radius:6px;overflow:hidden;width:128px;aspect-ratio:16/9;flex:none}
+#res{margin-bottom:18px;border:2px solid #5a3f7d;border-radius:8px;overflow:hidden;background:var(--hondo)}
+.cinta{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 12px;background:#3a1c5c}
+.cinta b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rl{height:min(460px,56vh);overflow:auto;scrollbar-color:#6e42a5 transparent}
+.vd{display:flex;gap:14px;align-items:center;width:100%;padding:9px 12px;border:0;background:none;text-align:left}
+.vd:hover,.vd:focus-visible{background:#3a1c5c}
+.vd:focus-visible{outline-offset:-3px}
+.vt{flex:1;min-width:0}
+.vt b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25}
+.mira{position:relative;background:#000;border-radius:6px;overflow:hidden;width:144px;aspect-ratio:16/9;flex:none}
 .mira img{width:100%;height:100%;object-fit:cover;display:block}
 .mira span{position:absolute;right:4px;bottom:4px;background:#000c;padding:0 5px;border-radius:3px;font-size:14px}
-#rl iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:6px}
+#sinclave{padding:14px 16px 16px}
+#sinclave input{flex:1;min-width:180px}
+#sinclave .pasos{margin-bottom:12px}
+#elegido{display:flex;gap:14px;align-items:flex-start;margin-bottom:16px;padding:12px;border-radius:8px;background:#3a1c5c}
+#elegido>img{width:150px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;flex:none;background:#000}
+#elegido>div{flex:1;min-width:0;display:grid;gap:8px}
+#curl{overflow-wrap:anywhere}
+@media(max-width:560px){#elegido{flex-direction:column}}
 
 </style>
 </head>
@@ -122,17 +133,34 @@ details.mini{margin:0}details.mini summary{font-size:17px}
     <section>
       <h2>Agregar a la cola</h2>
       <form id="form">
-        <label>Tema o enlace de YouTube
-          <input type="text" id="tema" placeholder="Escribe un tema para buscarlo, o pega el enlace" autocomplete="off"></label>
-        <div class="fila" style="margin-bottom:12px"><button type="button" class="b" id="buscar">Buscar en YouTube</button><span id="chequeo" class="nota" role="status"></span></div>
-        <div id="res" hidden><div class="fila" style="justify-content:space-between"><b>Elige una versión</b><button type="button" class="b mini" id="cierraRes">Cerrar</button></div><ul id="rl"></ul></div>
-        <label id="ltitulo" hidden>Así lo va a anunciar el animador
-          <input type="text" id="titulo" autocomplete="off"></label>
+        <label>Tema, grupo o enlace de YouTube
+          <input type="text" id="tema" placeholder="damas gratis" autocomplete="off"></label>
+        <div class="fila" style="margin-bottom:14px"><button type="button" class="b" id="buscar">Buscar en YouTube</button><span id="chequeo" class="nota" role="status"></span></div>
+        <div id="res" hidden>
+          <div class="cinta"><b id="rt"></b><button type="button" class="b mini" id="cierraRes">Cerrar</button></div>
+          <ul id="rl"></ul>
+          <div id="sinclave" hidden>
+            <p>YouTube no deja incrustar su página dentro de otra. Para mostrar los resultados aquí pide una clave gratuita, que se pega una sola vez:</p>
+            <ol class="pasos">
+              <li><a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Crea un proyecto</a> en Google Cloud y llámalo El Monstruo.</li>
+              <li><a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">Abre YouTube Data API v3</a> y aprieta Habilitar.</li>
+              <li><a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Entra a Credenciales</a>, aprieta Crear credenciales y elige Clave de API.</li>
+              <li>Copia la clave y pégala aquí:</li></ol>
+            <div class="fila"><input type="password" id="kyt2" aria-label="Clave de YouTube" autocomplete="off" spellcheck="false" placeholder="AIza…"><button type="button" class="b fuerte" id="guarda2">Guardar y buscar</button></div>
+          </div>
+        </div>
         <label>¿Quién canta?
           <input type="text" id="quien" list="gente" placeholder="John Doe" autocomplete="off" maxlength="60"></label>
         <datalist id="gente"></datalist>
         <label>Dato para el animador (opcional)
           <input type="text" id="dato" placeholder="está de cumpleaños" autocomplete="off" maxlength="90"></label>
+        <div id="elegido" hidden>
+          <img id="cimg" alt="">
+          <div><label style="margin:0">Así lo va a anunciar el animador
+            <input type="text" id="titulo" autocomplete="off"></label>
+            <div class="fila"><a id="curl" class="nota" target="_blank" rel="noopener"></a><span id="cest" class="nota" role="status"></span></div>
+            <div class="fila"><button type="button" class="b mini" id="cambia">Cambiar</button><button type="button" class="b mini" id="quita">Quitar</button></div></div>
+        </div>
         <div class="fila"><button class="b fuerte">Agregar a la cola</button><button type="button" class="b" id="demo">Cargar 3 temas de prueba</button></div>
         <p id="ferr" class="nota mal" role="alert" style="margin-top:10px"></p>
       </form>
@@ -222,7 +250,7 @@ details.mini{margin:0}details.mini summary{font-size:17px}
 
 <script>
 'use strict';
-const VERSION='0.4.0';
+const VERSION='0.5.0';
 const $=id=>document.getElementById(id);
 const canal=new BroadcastChannel('el-monstruo');
 const ES_TV=new URLSearchParams(location.search).has('escenario');
@@ -340,82 +368,90 @@ function panel(){
     const m=s.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#\s]*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})(?![\w-])/);
     return m?m[1]:null;
   }
+  /* deja sólo «Artista - Tema» a partir del título de un video de karaoke */
   function limpiar(t){
-    const k='karaoke|instrumental|lyrics?|letra|official|oficial|video|audio|versi[oó]n|version|hd|4k|tono|key|pista|sing along|remaster\\w*|no vocals|sin voz';
-    let s=t.replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu,' ')
-      .replace(new RegExp('[\\(\\[][^\\)\\]]*(?:'+k+')[^\\)\\]]*[\\)\\]]','gi'),' ')
-      .replace(/\b(?:versi[oó]n\s+)?karaoke(?:\s+(?:versi[oó]n|version|instrumental|video|hd|4k|con letra|with lyrics))*\b/gi,' ')
-      .replace(/\b(?:con letra|with lyrics|instrumental|lyric video|official video|video oficial|no vocals|sin voz|hd|4k)\b/gi,' ')
-      .replace(/[|•｜_"]+/g,' - ').replace(/\(\s*\)|\[\s*\]/g,' ').replace(/\s+/g,' ')
-      .replace(/(?:\s*[-–—:]\s*){2,}/g,' - ').replace(/^[\s\-–—:,]+|[\s\-–—:,]+$/g,'').replace(/\s[–—]\s/g,' - ');
-    return s||t;
+    const K='karaoke|instrumental|lyrics?|letras?|official|oficial|v[ií]deo|audio|versi[oó]n|version|hd|hq|4k|full ?hd|1080p|720p|tono|key|pistas?|sing ?along|sing king|remaster\\w*|no vocals|sin voz|backing|playback|cover|con coros|coros|demo|estreno|en vivo|live|midi|cdg|made famous|popularizado|popularized|party tyme|gratis!';
+    let s=t.normalize('NFC').replace(/[“”«»"]/g,' ').replace(/[🅐-🆿]/gu,' ')
+      .replace(new RegExp('[\\(\\[\\{][^\\)\\]\\}]*(?:^|[^\\p{L}])(?:'+K+')(?![\\p{L}])[^\\)\\]\\}]*[\\)\\]\\}]','giu'),' ')
+      .replace(new RegExp('[\\(\\[\\{](?:'+K+')(?![\\p{L}])[^\\)\\]\\}]*[\\)\\]\\}]','giu'),' ')
+      .replace(/#[\p{L}\d_]+/gu,' ').replace(/https?:\S+/g,' ').replace(/[\u{1F000}-\u{1FAFF}\u2190-\u21FF\u2300-\u23FF\u2600-\u27BF\u2B00-\u2BFF\u266A-\u266F\uFE0F\u200D]/gu,' | ');
+    const est=/\s*[-–—|(\[]?\s*(?:in the style of|made famous by|originally performed by|al estilo de|en el estilo de|popularizad[oa] por|hecho popular por|estilo de|como lo canta|as made famous by)\s+([^|()\[\]]+?)(?=\s*(?:[|()\[\]]|$|[-–—]\s))/iu.exec(s); let art='';
+    if(est){art=est[1].trim();s=s.slice(0,est.index)+' '+s.slice(est.index+est[0].length)}
+    let p=s.split(/\s*[|•｜~·]+\s*|\s+[-–—_:]+\s+|\s*[–—]\s*|\s*_{1,}\s*|\s+\/{1,2}\s+/).map(x=>{
+      const y=x.replace(/\b(?:v[ií]deo\s*)?karaoke\b\s*(?:de|del tema|by|with|con)?\b/giu,' ').replace(/\b(?:con|with)\s+(?:letra|lyrics|coros|guitarra|piano)\b/giu,' ').replace(/\b(?:lyric|lyrics|official|instrumental|no vocals|sin voz|full ?hd|hd|hq|4k|1080p|720p|playback|backing track|sing ?along|pista|pistas|cdg|midi)\b/giu,' ').replace(/\b(?:original|official|oficial)?\s*(?:versi[oó]n|version|v[ií]deo|audio)\s*(?:original|oficial|official|completa)?$/iu,' ').replace(/^\s*(?:versi[oó]n|version)\b/iu,' ').replace(/\b(?:tono|key)\s*(?:original|de|:|[a-g][#b]?m?|hombre|mujer|bajo|alto).*$/iu,' ').replace(/[(\[{]\s*[)\]}]/g,' ');
+      const b=(y.match(/[(\[]/g)||[]).length!==(y.match(/[)\]]/g)||[]).length; return (b?y.replace(/[()\[\]]/g,' '):y).replace(/\s+/g,' ').replace(/^[\s\-–—:,.'’*]+|[\s\-–—:,*]+$/g,'').trim()}).filter(x=>x&&!/^(?:letra|lyrics|oficial|official|cumbia|cueca|pop|rock|balada|bachata|salsa|reggaet[oó]n|ranchera|bolero|cumbia villera|tkm|party tyme|sing king|tj|zoom|version|versi[oó]n|original|tono|hd|\d+)$/iu.test(x));
+    p=p.filter((x,i)=>p.findIndex(y=>y.toLowerCase()===x.toLowerCase())===i).slice(0,2); if(art&&!p.some(x=>x.toLowerCase()===art.toLowerCase()))p=[art,p[0]].filter(Boolean);
+    let r=p.join(' - ')||t.trim();
+    const L=r.replace(/[^\p{L}]/gu,''), may=L.replace(/[^\p{Lu}]/gu,'').length;
+    if(L.length>3&&may/L.length>.7){const men=new Set('de del la el los las y o a en con por para un una mi tu su que me te se le lo al si no es e of the and to in on for my you'.split(' '));r=r.toLowerCase().replace(/[\p{L}\d’']+/gu,(w,i,todo)=>(i&&!/-\s*$/.test(todo.slice(0,i))&&men.has(w))?w:w[0].toUpperCase()+w.slice(1))}
+    return r.slice(0,90).trim();
   }
-  let consulta=0;
+  /* ---- tema: buscar en YouTube aquí mismo o pegar un enlace ---- */
+  let consulta=0, nb=0; const hallados=new Map();
+  const nota=(t,c='')=>{$('chequeo').textContent=t;$('chequeo').className='nota '+c}, est=(t,c='')=>{$('cest').textContent=t;$('cest').className='nota '+c};
+  const texto=h=>{const t=document.createElement('textarea');t.innerHTML=h;return t.value}, dur=s=>{const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(s||'')||[],h=+m[1]||0,mi=+m[2]||0,se=String(+m[3]||0).padStart(2,'0');return h?`${h}:${String(mi).padStart(2,'0')}:${se}`:`${mi}:${se}`};
+  function carta(){ /* video elegido, bajo «Dato para el animador» */
+    $('elegido').hidden=!vid; if(!vid)return; const u='https://www.youtube.com/watch?v='+vid.id;
+    $('cimg').src=vid.m||`https://i.ytimg.com/vi/${vid.id}/mqdefault.jpg`; $('curl').textContent=u.replace('https://www.',''); $('curl').href=u;
+  }
+  function quitar(){consulta++;vid=null;$('titulo').value='';est('');carta()}
   async function revisar(id){
-    const n=++consulta, u='https://www.youtube.com/watch?v='+id;
-    $('ltitulo').hidden=false; $('titulo').value=''; nota('Leyendo el título…','');
-    const url=encodeURIComponent(u);
+    const n=++consulta, url=encodeURIComponent('https://www.youtube.com/watch?v='+id); est('Leyendo el título…');
+    const mal=t=>{if(vid)vid.mal=true;est(t,'mal')};
     for(const f of ['https://www.youtube.com/oembed?format=json&url='+url,'https://noembed.com/embed?url='+url]){
       let r,j=null; try{r=await fetch(f,{signal:AbortSignal.timeout(6000)})}catch(e){continue}
-      try{j=await r.json()}catch(e){}
-      if(n!==consulta)return;
-      const err=j&&j.error?String(j.error):'';
-      if(r.status===401||r.status===403||/401|403/.test(err)){vid={id,mal:true};return nota('Ese video no se deja usar fuera de YouTube. Prueba con otra versión del tema.','mal')}
-      if(r.status===404||r.status===400||/40[04]/.test(err)){vid={id,mal:true};return nota('No encontré ese video. Revisa el enlace.','mal')}
-      if(j&&j.title){if(!$('titulo').value)$('titulo').value=limpiar(j.title);return nota('Video listo.','bien')}
+      try{j=await r.json()}catch(e){} if(n!==consulta)return; const err=j&&j.error?String(j.error):'';
+      if(r.status===401||r.status===403||/401|403/.test(err))return mal('Ese video no se deja usar fuera de YouTube. Prueba con otra versión del tema.');
+      if(r.status===404||r.status===400||/40[04]/.test(err))return mal('No encontré ese video. Revisa el enlace.');
+      if(j&&j.title){if(!$('titulo').value)$('titulo').value=limpiar(j.title);return est('Video listo.','bien')}
     }
-    if(n===consulta)nota('No pude leer el título. Escríbelo tú abajo.','');
+    if(n===consulta)est('No pude leer el título. Escríbelo tú.');
   }
-  const nota=(t,c)=>{$('chequeo').textContent=t;$('chequeo').className='nota '+c};
-  function leerTema(){
-    const id=idDe($('tema').value);
-    $('buscar').hidden=!!id;
-    if(!id){vid=null;consulta++;$('ltitulo').hidden=true;nota('','');return}
-    if(vid&&vid.id===id)return;
-    vid={id}; revisar(id); $('quien').focus();
+  function tomar(v,desdeEnlace){
+    consulta++; vid={id:v.id,m:v.m}; $('titulo').value=v.t?limpiar(v.t):''; est(v.t?'Video listo.':'','bien'); carta(); cierraRes(); $('ferr').textContent='';
+    if(desdeEnlace)revisar(v.id); (!$('quien').value?$('quien'):$('dato')).focus({preventScroll:true}); $('elegido').scrollIntoView({block:'nearest',behavior:'smooth'});
   }
-  $('tema').oninput=leerTema; $('tema').onkeydown=e=>{if(e.key==='Enter'&&!idDe($('tema').value)){e.preventDefault();buscar()}};
-  /* búsqueda de YouTube dentro del panel */
+  const cierraRes=()=>{$('res').hidden=true};
+  function leerTema(){const id=idDe($('tema').value);if(id){$('tema').value='';nota('');tomar({id},true)}}
+  $('tema').oninput=leerTema; $('tema').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();buscar()}};
+  document.addEventListener('paste',e=>{const t=(e.clipboardData||{getData(){return''}}).getData('text');if(idDe(t)){e.preventDefault();$('tema').value='';nota('');tomar({id:idDe(t)},true)}});
+  $('quita').onclick=quitar; $('cambia').onclick=()=>{if($('rl').children.length){$('res').hidden=false;$('res').scrollIntoView({block:'nearest',behavior:'smooth'})}else $('tema').focus()};
+
   async function yapi(ruta,q){
-    let r; try{r=await fetch(`https://www.googleapis.com/youtube/v3/${ruta}?`+new URLSearchParams({...q,key:Claves.lee().yt}))}catch(e){throw new Error('No hay conexión con YouTube.')}
-    const j=await r.json().catch(()=>({})); if(r.ok)return j; const m=j.error?.errors?.[0]?.reason||'',d=j.error?.message||'';
-    throw new Error(/quota|rateLimit/i.test(m+d)?'Se acabaron las búsquedas gratis de hoy. Mientras tanto, pega el enlace del video.':/API key not valid|keyInvalid|API_KEY_INVALID/i.test(m+d)?'YouTube no aceptó la clave. Revisa que esté completa.':/accessNotConfigured|has not been used|disabled|SERVICE_DISABLED/i.test(m+d)?'Falta habilitar YouTube Data API v3 en tu proyecto de Google. Si recién lo hiciste, espera unos minutos.':'YouTube respondió con el error '+r.status+'.');
+    let r; try{r=await fetch(`https://www.googleapis.com/youtube/v3/${ruta}?`+new URLSearchParams({...q,key:Claves.lee().yt||''}))}catch(e){throw new Error('No hay conexión con YouTube.')}
+    const j=await r.json().catch(()=>({})); if(r.ok)return j; const m=j.error?.errors?.[0]?.reason||'',d=j.error?.message||'',T=m+' '+d; let e;
+    if(/quota|rateLimit/i.test(T))e=new Error('Se acabaron las búsquedas gratis de hoy. Mientras tanto, pega aquí el enlace del video.');
+    else if(/API key not valid|keyInvalid|API_KEY_INVALID/i.test(T)){e=new Error('YouTube no aceptó la clave. Revisa que esté completa.');e.clave=true}
+    else if(/accessNotConfigured|has not been used|disabled|SERVICE_DISABLED/i.test(T)){e=new Error('Falta el paso 2: habilitar YouTube Data API v3 en ese proyecto. Si recién lo hiciste, espera unos minutos.');e.clave=true}
+    else if(/referer|blocked|API_KEY_/i.test(T)){e=new Error('La clave tiene restricciones que bloquean esta página. Quítalas en Google Cloud.');e.clave=true}
+    else e=new Error('YouTube respondió con el error '+r.status+'.'); throw e;
   }
-  const texto=h=>{const t=document.createElement('textarea');t.innerHTML=h;return t.value}, dur=s=>{const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(s||'')||[],h=+m[1]||0,mi=+m[2]||0,se=String(+m[3]||0).padStart(2,'0');return h?`${h}:${String(mi).padStart(2,'0')}:${se}`:`${mi}:${se}`};
-  const hallados=new Map(); let nb=0;
-  const cierraRes=()=>{$('res').hidden=true;$('rl').replaceChildren()};
+  const marco=(que,titulo)=>{$('res').hidden=false;$('rt').textContent=titulo;$('rl').hidden=que!=='lista';$('sinclave').hidden=que!=='clave'};
   async function buscar(){
-    const q=$('tema').value.trim(); $('ferr').textContent=''; if(!q){$('ferr').textContent='Escribe primero el nombre del tema.';$('tema').focus();return}
-    if(!Claves.lee().yt){$('ferr').replaceChildren('Para buscar aquí mismo falta tu clave gratuita de YouTube. ',el('button',{type:'button',className:'b mini',textContent:'Configurarla',onclick:()=>{aj.showModal();$('kyt').focus()}}),' ',el('button',{type:'button',className:'b mini',textContent:'Buscar en una ventana chica',onclick:()=>{window.open('https://www.youtube.com/results?search_query='+encodeURIComponent('karaoke '+q),'yt-busca',`width=520,height=760,left=${screen.availLeft+screen.availWidth-540},top=40`);nota('Copia el enlace del video y pégalo aquí con Ctrl+V.','')}}));return}
-    const n=++nb,k=q.toLowerCase(); nota('Buscando…',''); let l=hallados.get(k);
+    const q=$('tema').value.trim(); $('ferr').textContent=''; if(!q){nota('Escribe un tema o un grupo.','mal');$('tema').focus();return}
+    if(!Claves.lee().yt){nota('');marco('clave','Activa la búsqueda, una sola vez');$('kyt2').focus();return}
+    const n=++nb,k=q.toLowerCase(); nota('Buscando…'); let l=hallados.get(k);
     try{
-      if(!l){const a=await yapi('search',{part:'snippet',type:'video',videoEmbeddable:'true',videoSyndicated:'true',maxResults:12,regionCode:'CL',relevanceLanguage:'es',q:/karaoke/i.test(q)?q:q+' karaoke'}); const ids=(a.items||[]).map(x=>x.id.videoId).filter(Boolean); if(!ids.length)l=[];
-        else{const d=await yapi('videos',{part:'contentDetails,status,statistics',id:ids.join(',')}),D=new Map(d.items.map(x=>[x.id,x])); l=a.items.filter(x=>{const v=D.get(x.id.videoId),r=v?.contentDetails.regionRestriction;return v&&v.status.embeddable!==false&&!(r?.blocked||[]).includes('CL')&&(!r?.allowed||r.allowed.includes('CL'))}).map(x=>({id:x.id.videoId,t:texto(x.snippet.title),c:texto(x.snippet.channelTitle),m:x.snippet.thumbnails.medium?.url,d:dur(D.get(x.id.videoId).contentDetails.duration)}))}
+      if(!l){const a=await yapi('search',{part:'snippet',type:'video',videoEmbeddable:'true',videoSyndicated:'true',maxResults:25,regionCode:'CL',relevanceLanguage:'es',q:/karaoke/i.test(q)?q:q+' karaoke'}); const ids=(a.items||[]).map(x=>x.id.videoId).filter(Boolean); if(!ids.length)l=[];
+        else{const d=await yapi('videos',{part:'contentDetails,status',id:ids.join(',')}),D=new Map(d.items.map(x=>[x.id,x])); l=a.items.filter(x=>{const v=D.get(x.id.videoId),r=v?.contentDetails.regionRestriction;return v&&v.status.embeddable!==false&&!(r?.blocked||[]).includes('CL')&&(!r?.allowed||r.allowed.includes('CL'))}).map(x=>({id:x.id.videoId,t:texto(x.snippet.title),c:texto(x.snippet.channelTitle),m:x.snippet.thumbnails.medium?.url,d:dur(D.get(x.id.videoId).contentDetails.duration)}))}
         hallados.set(k,l)}
-    }catch(e){if(n===nb)nota(e.message,'mal');return}
-    if(n!==nb)return; nota(l.length?'':'No encontré versiones de karaoke que se puedan usar aquí. Prueba con el nombre del artista.',l.length?'':'mal'); if(!l.length)return cierraRes();
-    $('res').hidden=false; $('rl').replaceChildren(...l.map(v=>{const li=el('li'); const ver=el('button',{type:'button',className:'mira'},el('img',{src:v.m,alt:'',loading:'lazy',width:160,height:90}),el('span',{textContent:v.d})); ver.setAttribute('aria-label','Ver un trozo de '+v.t);
-      ver.onclick=()=>{const f=el('iframe',{src:`https://www.youtube.com/embed/${v.id}?autoplay=1&rel=0&start=15`,allow:'autoplay; encrypted-media',title:v.t,referrerPolicy:'strict-origin-when-cross-origin'});$('rl').querySelectorAll('iframe').forEach(x=>x.closest('li').replaceWith(x.closest('li').cerrado()));li.classList.add('ab');li.prepend(f);ver.remove()};
-      li.cerrado=()=>{li.classList.remove('ab');li.querySelector('iframe')?.remove();li.prepend(ver);return li};
-      li.append(ver,el('div',{},el('b',{textContent:v.t}),el('span',{className:'nota',textContent:v.c})),el('button',{type:'button',className:'b mini fuerte',textContent:'Elegir',onclick:()=>elegir(v)}));return li}));
+    }catch(e){if(n!==nb)return;nota(e.message,'mal');if(e.clave){marco('clave','Activa la búsqueda, una sola vez');$('kyt2').value=Claves.lee().yt||''}return}
+    if(n!==nb)return; if(!l.length){cierraRes();return nota('No encontré karaokes que se puedan usar aquí. Prueba con otro nombre.','mal')}
+    nota(''); marco('lista',`${l.length} karaokes de «${q}»`); $('rl').scrollTop=0;
+    $('rl').replaceChildren(...l.map(v=>el('li',{},el('button',{type:'button',className:'vd',onclick:()=>tomar(v)},el('span',{className:'mira'},el('img',{src:v.m,alt:'',loading:'lazy'}),el('span',{textContent:v.d})),el('span',{className:'vt'},el('b',{textContent:v.t}),el('span',{className:'nota',textContent:v.c}))))));
   }
-  function elegir(v){cierraRes();consulta++;vid={id:v.id};$('tema').value='https://www.youtube.com/watch?v='+v.id;$('buscar').hidden=true;$('ltitulo').hidden=false;$('titulo').value=limpiar(v.t);nota('Video listo.','bien');$('quien').focus()}
-  $('cierraRes').onclick=cierraRes;
-  $('buscar').onclick=buscar;
-  document.addEventListener('paste',e=>{
-    const t=(e.clipboardData||{getData(){return''}}).getData('text');
-    if(idDe(t)&&e.target!==$('tema')){e.preventDefault();$('tema').value=t;leerTema()}
-    else if(idDe(t)){e.preventDefault();$('tema').value=t.trim();leerTema()}
-  });
+  $('buscar').onclick=buscar; $('cierraRes').onclick=cierraRes;
+  $('guarda2').onclick=()=>{const k=$('kyt2').value.trim();if(!k)return $('kyt2').focus();Claves.pon('yt',k);$('kyt').value=k;cierraRes();buscar()};
+  $('kyt2').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('guarda2').click()}};
   $('form').onsubmit=e=>{
     e.preventDefault(); const F=m=>$('ferr').textContent=m; F('');
-    if(!vid)return $('tema').value.trim()?buscar():F('Falta el tema.');
-    if(vid.mal)return F('Ese video no sirve. Pega otro enlace.');
+    if(!vid){if($('tema').value.trim())return buscar();return F('Falta elegir el video.')}
+    if(vid.mal)return F('Ese video no sirve. Elige otro.');
     const titulo=$('titulo').value.trim(), quien=$('quien').value.trim();
     if(!titulo){F('Falta el nombre del tema.');return $('titulo').focus()}
     if(!quien){F('Falta quién canta.');return $('quien').focus()}
     meter({vid:vid.id,titulo,quien,dato:$('dato').value.trim()});
-    $('form').reset(); vid=null; leerTema(); $('tema').focus();
+    $('form').reset(); quitar(); cierraRes(); $('rl').replaceChildren(); nota('Agregado a la cola.','bien'); $('tema').focus();
   };
   const meter=x=>{S.cola.push({k:Date.now()+Math.random(),...x});pintar()};
   $('demo').onclick=()=>{[{vid:'dKk5cNO0NU0',titulo:'De Música Ligera - Soda Stereo',quien:'John Doe',dato:'viene de Ñuñoa, con escala en el refrigerador'},{vid:'wmxgFa_RHDQ',titulo:'Tren al Sur - Los Prisioneros',quien:'Pablo',dato:''},{vid:'rAupLYs1oAE',titulo:'Hotel California - Eagles',quien:'Pablo y John Doe',dato:''}].forEach(meter)
@@ -547,7 +583,7 @@ function panel(){
   motor(); if(S.cfg.motor==='eleven'&&Claves.lee().eleven)$('config').addEventListener('click',cargaVoces,{once:true});
   $('kyt').value=Claves.lee().yt||''; $('guardaYt').onclick=async()=>{Claves.pon('yt',$('kyt').value.trim());if(!$('kyt').value.trim())return di('eyt','Pega primero la clave.','mal');di('eyt','Probando…');try{await yapi('videos',{part:'id',id:'dKk5cNO0NU0'});di('eyt','Funciona. Ya puedes buscar desde el panel.','bien')}catch(e){di('eyt',e.message,'mal')}};
   $('sesion').onclick=()=>window.open('https://www.youtube.com/','yt-sesion','width=980,height=760');
-  leerTema(); pintar(); tv('ping');
+  pintar(); tv('ping');
   window._limpiar=limpiar; window._id=idDe;
 }
 

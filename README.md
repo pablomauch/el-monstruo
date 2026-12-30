@@ -6,10 +6,10 @@ Karaoke con videos de YouTube, cola de cantantes y animador de festival.
 
 1. Abre el enlace en Chrome, en un PC conectado al TV, con tu cuenta de YouTube iniciada.
 2. Aprieta «Entrar al festival» y, después de la intro «Abrir pantalla del TV», lleva esa ventana al TV y haz clic en «Abrir el telón».
-3. Agrega temas pegando enlaces de YouTube y aprieta «Empezar el festival».
+3. Busca un tema o grupo, elige el video, escribe quién canta y agrégalo a la cola. Luego aprieta «Empezar el festival».
 
 La cola y los nombres se guardan solo en el navegador.
 
-Versión 0.4.0
+Versión 0.5.0
 
 Sonidos: grabaciones de dominio público (CC0) de VSCO 2 CE, VCSL, Virtuosity Drums y Growlybass.
