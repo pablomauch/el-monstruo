@@ -5,9 +5,9 @@ Karaoke con videos de YouTube, cola de cantantes y animador de festival.
 **Abrir:** https://pablomauch.github.io/el-monstruo/
 
 1. Abre el enlace en Chrome, en un PC conectado al TV, con tu cuenta de YouTube iniciada.
-2. Aprieta «Abrir el escenario», lleva esa ventana al TV y haz clic en «Abrir el telón».
+2. Aprieta «Entrar al festival» y, después de la intro «Abrir el escenario», lleva esa ventana al TV y haz clic en «Abrir el telón».
 3. Agrega temas pegando enlaces de YouTube y aprieta «Empezar el festival».
 
 La cola y los nombres se guardan solo en el navegador.
 
-Versión 0.1.0
+Versión 0.2.0
