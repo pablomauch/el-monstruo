@@ -201,8 +201,8 @@ setInterval(()=>{if(votando)$('vvb').style.width=Math.max(0,Math.min(100,(vFin-D
 function estado(m){const sin=E&&!E.cat&&m.cat;E=m;if(sin&&!$('q').value)Vista.pinta(history.state);cola();urna()}
 function cola(){
   if(!E)return; const v=E.cola.filter(x=>!x.mal),i=v.findIndex(x=>x.mio),yo=E.ahora?.mio&&['presenta','canta'].includes(E.fase),t=$('turno');
-  const s=E.res==='zafado'?`¡Premio al Zafado para ${E.ahora?.quien}! Nadie votó.`:E.res&&PR[E.res]?`¡${PR[E.res]} para ${E.ahora?.quien}!`:yo?(E.fase==='presenta'?'¡Te toca! Al escenario.':'Estás en escena.'):i===0?'Eres el próximo. Acércate al escenario.':i>0?`Te toca después de ${i===1?'un tema':i+' temas'} más.`:''; t.hidden=!s;t.textContent=s;t.className=yo||i===0?'ya':'';
-  const c=yo?'ya':i===0?'prox':'';if(c&&c!==antes)navigator.vibrate?.(c==='ya'?[300,120,300,120,500]:[200,100,200]);antes=c;
+  const s=E.ahora?.sor?'¡Paréntesis! El que se la sabe, canta. ¡Corre al micrófono!':E.res==='zafado'?`¡Premio al Zafado para ${E.ahora?.quien}! Nadie votó.`:E.res&&PR[E.res]?`¡${PR[E.res]} para ${E.ahora?.quien}!`:yo?(E.fase==='presenta'?'¡Te toca! Al escenario.':'Estás en escena.'):i===0?'Eres el próximo. Acércate al escenario.':i>0?`Te toca después de ${i===1?'un tema':i+' temas'} más.`:''; t.hidden=!s;t.textContent=s;t.className=yo||i===0||E.ahora?.sor?'ya':'';
+  const c=E.ahora?.sor?'sor':yo?'ya':i===0?'prox':'';if(c&&c!==antes)navigator.vibrate?.(c!=='prox'?[300,120,300,120,500]:[200,100,200]);antes=c;
   $('fp').hidden=!E.pan;$('pno').hidden=!!E.pan;
   $('bc').textContent=v.length?`La cola (${v.length})`:'La cola'; let n=0;
   $('vc').replaceChildren(...(E.recibe?[]:[el('p',{className:'vacio',textContent:'Por ahora no se reciben más temas.'})]),E.ahora?el('div',{className:'esc'},el('span',{textContent:'En el escenario'}),el('b',{textContent:E.ahora.quien}),el('span',{textContent:E.ahora.t})):'',
