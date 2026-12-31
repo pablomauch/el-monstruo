@@ -323,6 +323,7 @@ textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--foco);
       <h3>Sonido y presentación</h3>
       <label>Volumen de voz, música y efectos<input type="range" id="vol" min="0" max="1" step="0.05"></label>
       <label>Segundos de presentación: <span id="segv"></span><input type="range" id="seg" min="6" max="25" step="1"></label>
+      <label>Segundos de votación: <span id="votv"></span><input type="range" id="vots" min="8" max="60" step="1"></label>
       <label class="chk"><input type="checkbox" id="auto">Partir solo al terminar la cuenta regresiva</label>
       <label class="chk"><input type="checkbox" id="full">Video a pantalla completa (sin el escenario alrededor)</label>
       <button class="b" id="prueba">Prueba de sonido</button>
@@ -348,7 +349,7 @@ textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--foco);
 <script src="pancartas.js"></script><script src="conexion.js"></script>
 <script>
 'use strict';
-const VERSION='0.13.0';
+const VERSION='0.14.0';
 const $=id=>document.getElementById(id);
 const SUB='La Quinta se mudó a tu living. Pon los temas, reparte los turnos y que el Monstruo decida.';
 const canal=new BroadcastChannel('el-monstruo');
@@ -427,6 +428,7 @@ const PREMIOS={
  plata:{t:'¡Antorcha de plata!',p:4,l:['El Monstruo lo pide y el Monstruo lo tiene.','¡Se la ganó con sudor, y con un poco de volumen!','Brilla la plata en la Quinta del living.']},
  oro:{t:'¡Antorcha de oro!',p:7,l:['¡Arde la Quinta del living!','El Monstruo se rindió. Tiene la guatita llena.','¡Oro puro! Bueno, bañado, pero puro.']},
  pelicano:{t:'¡Pelícano de Oro!',p:12,l:['¡El premio máximo! ¡El Pelícano vuela sobre el living!','Historia pura. Esto se lo van a contar a los nietos.','¡No hay más premios! ¡Se los llevó todos!']},
+ zafado:{t:'¡Premio al Zafado!',p:0,l:['Ni pifias ni premio. ¡Vuelve más tarde!','El Monstruo estaba en el baño. Te salvaste.','Nadie votó. Pasaste agachadito y ni te vieron.','El público se quedó mudo. No sabemos si de emoción.','Empate cero a cero. Se define en el próximo tema.','El jurado se fue a buscar hielo. Salvado por la campana.']},
  nada:{t:'',p:0,l:[]}
 };
 const fin=(s)=>/[.!?…]$/.test(s)?s:s+'.';
@@ -435,7 +437,7 @@ const fin=(s)=>/[.!?…]$/.test(s)?s:s+'.';
 function panel(){
   $('ver').textContent='versión '+VERSION; document.body.classList.add('pn');
   const CL='el-monstruo-1';
-  let S={cola:[],hist:[],cfg:{voz:'',vol:.8,seg:12,auto:true,full:false,motor:'navegador',elVoz:'',sala:'',recibe:true,rpan:true,votan:true,pcel:[],parejo:true,tope:3},usadas:{}};
+  let S={cola:[],hist:[],cfg:{voz:'',vol:.8,seg:12,auto:true,full:false,motor:'navegador',elVoz:'',sala:'',recibe:true,rpan:true,votan:true,segv:15,pcel:[],parejo:true,tope:3},usadas:{}};
   try{const g=JSON.parse(localStorage.getItem(CL)||'null'); if(g)S={...S,...g,cfg:{...S.cfg,...g.cfg}}}catch(e){}
   Son.vol(S.cfg.vol);
   const guardar=()=>{try{localStorage.setItem(CL,JSON.stringify(S))}catch(e){}};
@@ -784,15 +786,15 @@ function panel(){
         if(m.q==='late')return c.open&&c.send({late:1}); if(m.q==='hola'){o.de=String(m.de||'').slice(0,40);this.manda(c);return di({v:1})}
         let d;try{d=await this.atiende(o,m)}catch(e){d={no:e.message||'Algo falló en el PC. Prueba de nuevo.'}} di(d)});
       const chao=()=>{this.cons.delete(c);this.pinta()}; c.on('close',chao); c.on('error',chao)},
-    foto(de){const t=x=>{const mio=!!de&&x.de===de;return{k:x.k,quien:x.quien,t:x.titulo,mio,mal:!!x.error,...(mio?{dato:x.dato||''}:{})}};return{t:'estado',fase,recibe:S.cfg.recibe,voto:this.urna&&fase==='voto'?{seg:Math.max(0,(this.urna.fin-Date.now())/1000),de:15,mio:this.urna.v.get(de)||'',n:this.urna.v.size}:null,res:fase==='premio'&&ahora&&S.hist[0]?.k===ahora.k?S.hist[0].voto:'',pan:this.conPan(),cat:Cat.temas.length,ahora:ahora&&t(ahora),cola:S.cola.map(t)}},
+    foto(de){const t=x=>{const mio=!!de&&x.de===de;return{k:x.k,quien:x.quien,t:x.titulo,mio,mal:!!x.error,...(mio?{dato:x.dato||''}:{})}};return{t:'estado',fase,recibe:S.cfg.recibe,voto:this.urna&&fase==='voto'&&S.cfg.votan?{seg:Math.max(0,(this.urna.fin-Date.now())/1000),de:S.cfg.segv,mio:this.urna.v.get(de)||'',n:this.urna.v.size}:null,res:fase==='premio'&&ahora&&S.hist[0]?.k===ahora.k?S.hist[0].voto:'',pan:this.conPan(),cat:Cat.temas.length,ahora:ahora&&t(ahora),cola:S.cola.map(t)}},
     /* votación: cada celular un voto, se puede cambiar hasta el final; gana la opción con más votos */
     abreVoto(){
-      this.cierraVoto(); if(!S.cfg.votan||!this.cons.size)return; const u=this.urna={v:new Map(),fin:Date.now()+15000,k:ahora.k};
+      this.cierraVoto(); const tot=S.cfg.segv*1000,u=this.urna={v:new Map(),fin:Date.now()+tot,k:ahora.k};
       u.reloj=setInterval(()=>{if(this.urna!==u)return clearInterval(u.reloj);if(fase!=='voto'||ahora?.k!==u.k)return this.cierraVoto();
         const q=u.fin-Date.now(),des=new Set([...this.cons.values()].map(o=>o.de).filter(Boolean)),todos=u.v.size&&[...des].every(d=>u.v.has(d)); if(todos&&q>1800)u.fin=Date.now()+1800; /* votaron todos: no hay que esperar */
-        tv('votos',{n:u.v.size,f:Math.max(0,q/15000)}); if(q<=0)this.escruta()},250); this.cuenta(); this.avisa()},
+        tv('votos',{n:u.v.size,f:Math.max(0,Math.min(1,q/tot)),cel:S.cfg.votan&&!!this.cons.size}); if(q<=0)this.escruta()},250); this.cuenta(); this.avisa()},
     cierraVoto(){if(this.urna){clearInterval(this.urna.reloj);this.urna=null}this.cuenta()},
-    escruta(){const c=this.suma();this.cierraVoto();const g=Object.entries(c).sort((a,b)=>b[1]-a[1]||PREMIOS[b[0]].p-PREMIOS[a[0]].p)[0];if(g)votar(g[0])}, /* empate: gana el premio más alto; sin votos decide el PC */
+    escruta(){const c=this.suma();this.cierraVoto();const g=Object.entries(c).sort((a,b)=>b[1]-a[1]||PREMIOS[b[0]].p-PREMIOS[a[0]].p)[0];votar(g?g[0]:'zafado')}, /* empate: gana el premio más alto; sin ningún voto, Premio al Zafado */
     suma(){const c={};if(this.urna)for(const v of this.urna.v.values())c[v]=(c[v]||0)+1;return c},
     cuenta(){const c=this.suma();document.querySelectorAll('#votos [data-v]').forEach(b=>{b.querySelector('small')?.remove();if(c[b.dataset.v])b.append(el('small',{textContent:c[b.dataset.v]}))})},
     conPan(){return !!window.Pancartas&&S.cfg.rpan&&(S.cfg.pancartas?.si??true)},
@@ -812,7 +814,7 @@ function panel(){
         const l=(await traer(q)).filter(v=>Prueba.mem.get(v.id)!=='no').slice(0,15); return{temas:l.map(v=>{const t=limpiar(v.t);this.yt.set(v.id,t);return['yt:'+v.id,t,`${v.c}, ${v.d}`]})}}
       if(m.q==='baja'){const i=S.cola.findIndex(x=>x.k===m.k&&x.de&&x.de===o.de);if(i>=0){S.cola.splice(i,1);pintar()}return{ok:1}}
       if(m.q==='edita'){const x=S.cola.find(x=>x.k===m.k&&x.de&&x.de===o.de);if(!x)return{no:'Ese tema ya salió de la cola.'};const q=s(m.quien,40);if(!q)return{no:'Falta quién canta.'};x.quien=q;x.dato=s(m.dato,90);pintar();return{ok:1}}
-      if(m.q==='voto'){if(!this.urna||fase!=='voto')return{no:'La votación ya cerró.'};if(!o.de||!PREMIOS[m.v]||m.v==='nada')return{no:'Recarga la página.'};this.urna.v.set(o.de,m.v);this.cuenta();this.avisa();return{ok:1}}
+      if(m.q==='voto'){if(!this.urna||fase!=='voto'||!S.cfg.votan)return{no:'La votación ya cerró.'};if(!o.de||!PREMIOS[m.v]||['nada','zafado'].includes(m.v))return{no:'Recarga la página.'};this.urna.v.set(o.de,m.v);this.cuenta();this.avisa();return{ok:1}}
       if(m.q==='pancarta'){
         const t=s(m.s,60).toLocaleUpperCase('es'),quien=s(m.quien,40);if(!this.conPan())return{no:'Por ahora no se reciben pancartas.'};if(!t)return{no:'Escribe algo primero.'};
         const falta=Math.ceil((20000-(Date.now()-(o.pan||0)))/1000);if(falta>0)return{no:`El público está cansado. Espera ${falta} segundos.`};o.pan=Date.now();
@@ -928,7 +930,7 @@ function panel(){
     else if(!ahora||m.k!==ahora.k)return;
     else if(m.t==='canta')fase='canta';
     else if(m.t==='voto'){fase='voto';Sala.abreVoto()}
-    else if(m.t==='sin-voto'){votar('nada');return}
+    else if(m.t==='sin-voto'){votar('zafado');return}
     else if(m.t==='premio-fin'){siguiente();return}
     else if(m.t==='error'){
       const x=ahora; if([100,101,150].includes(m.codigo))Prueba.guarda(x.vid,'no'); x.error=ERR[m.codigo]||'YouTube devolvió el error '+m.codigo;
@@ -1002,7 +1004,7 @@ function panel(){
   $('cana').onclick=async()=>{const t=$('cann').value.trim(),v=idDe(t),m=t.match(/(UC[\w-]{22})/),h=t.match(/@[\w.-]+/),ref=v?'v:'+v:m?m[1]:h?h[0]:'';if(!ref)return $('cane').textContent='Escribe el @ del canal o pega el enlace de un video.';
     if(!Cat.datos)Cat.datos={canales:[],v:[],mios:[]};if(Cat.datos.mios.includes(ref)||CANALES.some(c=>c[0]===ref))return $('cane').textContent='Ese canal ya está.';Cat.datos.mios.push(ref);$('cann').value='';await Cat.actualiza(!Cat.datos.v.length).catch(()=>{});if(!Cat.datos.canales.some(c=>c.ref===ref)&&!Cat.avance){Cat.datos.mios=Cat.datos.mios.filter(r=>r!==ref);$('cane').textContent='No encontré ese canal, o ya estaba en la lista.'}};
   pintaCanales();
-  $('recibe').checked=S.cfg.recibe; $('recibe').onchange=e=>{cfg('recibe',e.target.checked);Sala.qr();Sala.avisa()}; $('votan').checked=S.cfg.votan; $('votan').onchange=e=>cfg('votan',e.target.checked); $('rpan').checked=S.cfg.rpan; $('rpan').onchange=e=>{cfg('rpan',e.target.checked);Sala.avisa()}; $('lrpan').hidden=!window.Pancartas; $('parejo').checked=S.cfg.parejo; $('parejo').onchange=e=>cfg('parejo',e.target.checked); $('tope').value=String(S.cfg.tope); $('tope').onchange=e=>cfg('tope',+e.target.value);
+  $('recibe').checked=S.cfg.recibe; $('recibe').onchange=e=>{cfg('recibe',e.target.checked);Sala.qr();Sala.avisa()}; $('vots').value=$('votv').textContent=S.cfg.segv; $('vots').oninput=e=>{cfg('segv',+e.target.value);$('votv').textContent=S.cfg.segv}; $('votan').checked=S.cfg.votan; $('votan').onchange=e=>cfg('votan',e.target.checked); $('rpan').checked=S.cfg.rpan; $('rpan').onchange=e=>{cfg('rpan',e.target.checked);Sala.avisa()}; $('lrpan').hidden=!window.Pancartas; $('parejo').checked=S.cfg.parejo; $('parejo').onchange=e=>cfg('parejo',e.target.checked); $('tope').value=String(S.cfg.tope); $('tope').onchange=e=>cfg('tope',+e.target.value);
   Sala.qr(); Sala.ini();
   window.Pancartas?.panel({cfg,S,tv});
   pintar(); tv('ping'); arranca();
@@ -1321,13 +1323,13 @@ function escenario(){
   async function voto(){
     const n=++turno; fase='voto'; verVideo(false); M.animo('ovacion'); M.camara(...PRES); Son.aplauso(3,.5); pn('voto');
     M.decir('Terminó de cantar',it.quien,'¿Qué dice el Monstruo?'); await esp(700); parar();
-    await esp(20000); if(n===turno)pn('sin-voto');
+    await esp((C.segv||15)*1000+4000); if(n===turno)pn('sin-voto'); /* sólo si el panel no contestó */
   }
   async function premio(m){
-    const n=++turno; fase='premio'; const p=PREMIOS[m.v], malo=m.v==='pifia', guion=`${p.t.replace(/!$/,'')} para ${m.quien}! ${m.linea}`, tono=malo?'sarcastic':'excited'; Voz.prepara(guion,C,tono);
+    const n=++turno; fase='premio'; const p=PREMIOS[m.v], malo=m.v==='pifia', guion=`${p.t.replace(/!$/,'')} para ${m.quien}! ${m.linea}`, zafo=m.v==='zafado',tono=malo||zafo?'sarcastic':'excited'; Voz.prepara(guion,C,tono);
     if(!malo){M.decir('','','');M.animo('redoble');Son.redoble(1.3);await esp(1300);if(n!==turno)return}
-    M.flash=malo?.2:.9; M.animo(m.v); M.camara(...(malo?PRES:[.5,.55,1.24])); M.decir(m.quien,p.t,m.linea,{oro:{plata:2,oro:1,pelicano:1,pifia:3}[m.v]||0});
-    if(malo)Son.pifias();else{
+    M.flash=malo?.2:.9; M.animo(zafo?'mira':m.v); M.camara(...(malo?PRES:[.5,.55,1.24])); M.decir(m.quien,p.t,m.linea,{oro:{plata:2,oro:1,pelicano:1,pifia:3}[m.v]||0});
+    if(malo)Son.pifias();else if(zafo)Son.aplauso(1.6,.35);else{
       if(m.v!=='ovacion')Son.fanfarria(); Son.aplauso(m.v==='ovacion'?5:7,1); M.chispas(m.v==='ovacion'?18:46);
       if(m.v==='pelicano'){M.confeti(420);for(const a of[900,1800,2700])esp(a).then(()=>n===turno&&M.chispas(46))}
       else if(m.v==='oro')M.confeti(260); else if(m.v==='plata')M.confeti(220,['#ffffff','#cfd8f2','#b98aff'])}
@@ -1369,7 +1371,7 @@ function escenario(){
     else if(m.t==='obertura')obertura();
     else if(m.t==='prueba')prueba();
     else if(m.t==='pancarta')m.texto?pancartas?.pide(m.texto):pancartas?.levanta();
-    else if(m.t==='votos'){if(fase==='voto'){M.led.a='Vota desde tu celular';M.led.c=m.n?`${m.n} ${m.n===1?'voto':'votos'}`:'¿Qué dice el Monstruo?';M.led.barra=m.f}}
+    else if(m.t==='votos'){if(fase==='voto'){M.led.a=m.cel?'Vota desde tu celular':'Terminó de cantar';M.led.c=m.n?`${m.n} ${m.n===1?'voto':'votos'}`:'¿Qué dice el Monstruo?';M.led.barra=m.f}}
     else if(m.t==='sig'){sig=m.sig;zocalo()}
     else if(m.t==='pausa')yt.pauseVideo(); else if(m.t==='sigue')yt.playVideo();
     else if(m.t==='final')yt.seekTo(Math.max(0,yt.getDuration()-10),true);

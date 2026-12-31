@@ -195,13 +195,13 @@ function urna(){const v=E.voto,abre=!!v&&!votando;
   if(abre){$('vvo').replaceChildren(...Object.entries(PR).map(([k,t])=>{const b=el('button',{type:'button',className:k,textContent:t,onclick:async()=>{marca(k);const d=await Red.pide({q:'voto',v:k});if(d.no)$('vvn').textContent=d.no}});b.dataset.v=k;return b}));ver(tab);navigator.vibrate?.([120,60,120])}
   marca(v.mio); $('vvn').textContent=v.mio?`Voto recibido. Puedes cambiarlo hasta que cierre. ${v.n} ${v.n===1?'voto':'votos'} en total.`:'Gana la opción con más votos.'}
 function marca(k){$('vvo').className=k?'ya':'';for(const b of $('vvo').children){b.classList.toggle('si',b.dataset.v===k);b.setAttribute('aria-pressed',b.dataset.v===k)}}
-setInterval(()=>{if(votando)$('vvb').style.width=Math.max(0,Math.min(100,(vFin-Date.now())/150))+'%'},100);
+setInterval(()=>{if(votando)$('vvb').style.width=Math.max(0,Math.min(100,(vFin-Date.now())/(10*(E.voto?.de||15))))+'%'},100);
 
 /* ---- la cola en vivo ---- */
 function estado(m){const sin=E&&!E.cat&&m.cat;E=m;if(sin&&!$('q').value)Vista.pinta(history.state);cola();urna()}
 function cola(){
   if(!E)return; const v=E.cola.filter(x=>!x.mal),i=v.findIndex(x=>x.mio),yo=E.ahora?.mio&&['presenta','canta'].includes(E.fase),t=$('turno');
-  const s=E.res&&PR[E.res]?`¡${PR[E.res]} para ${E.ahora?.quien}!`:yo?(E.fase==='presenta'?'¡Te toca! Al escenario.':'Estás en escena.'):i===0?'Eres el próximo. Acércate al escenario.':i>0?`Te toca después de ${i===1?'un tema':i+' temas'} más.`:''; t.hidden=!s;t.textContent=s;t.className=yo||i===0?'ya':'';
+  const s=E.res==='zafado'?`¡Premio al Zafado para ${E.ahora?.quien}! Nadie votó.`:E.res&&PR[E.res]?`¡${PR[E.res]} para ${E.ahora?.quien}!`:yo?(E.fase==='presenta'?'¡Te toca! Al escenario.':'Estás en escena.'):i===0?'Eres el próximo. Acércate al escenario.':i>0?`Te toca después de ${i===1?'un tema':i+' temas'} más.`:''; t.hidden=!s;t.textContent=s;t.className=yo||i===0?'ya':'';
   const c=yo?'ya':i===0?'prox':'';if(c&&c!==antes)navigator.vibrate?.(c==='ya'?[300,120,300,120,500]:[200,100,200]);antes=c;
   $('fp').hidden=!E.pan;$('pno').hidden=!!E.pan;
   $('bc').textContent=v.length?`La cola (${v.length})`:'La cola'; let n=0;
