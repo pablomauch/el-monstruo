@@ -105,12 +105,12 @@ dialog .b{width:100%;min-height:54px;font-size:20px;margin-top:8px}
 </style></head><body>
 <div class="foto"></div>
 <form id="entra" hidden><h1>El Monstruo</h1><p>Elige qué vas a cantar. Tu tema entra solo a la cola.</p>
-  <label>¿Cómo te anuncia el animador?<input type="text" id="nom" maxlength="40" autocomplete="nickname" autocapitalize="words" placeholder="John Doe" required></label>
+  <label>¿Cómo te anuncia el animador?<input type="text" id="nom" maxlength="40" autocomplete="nickname" autocapitalize="words" placeholder="Escribe aquí tu nombre" required></label>
   <button class="b fuerte">Entrar</button></form>
 <main id="app" hidden>
   <div class="tope"><b>El Monstruo</b><button type="button" id="yo"></button></div>
   <div id="red" role="status" hidden></div><div id="turno" role="status" hidden></div>
-  <section id="vt"><div class="busca"><input type="search" id="q" placeholder="Tema o artista" aria-label="Buscar tema o artista" autocomplete="off" autocorrect="off" enterkeyhint="search"></div><div id="carta"></div></section>
+  <section id="vt"><div class="busca"><input type="search" id="q" placeholder="Escribe aquí el artista o el título" aria-label="Buscar tema o artista" autocomplete="off" autocorrect="off" enterkeyhint="search"></div><div id="carta"></div></section>
   <section id="vc" hidden></section>
   <section id="vp" hidden><form id="fp"><h2>Levanta una pancarta</h2><p class="nota">El público la va a mostrar en el TV.</p>
     <div id="papel" aria-hidden="true"></div>
@@ -158,7 +158,7 @@ const Vista={lista:false,vez:0,arriba:0,
   temas(l){const u=el('ul',{className:'tms'});let i=0;const mas=()=>{u.querySelector('.mas')?.remove();u.append(...l.slice(i,i+60).map(t=>el('li',{},el('button',{type:'button',className:'tm',onclick:()=>hoja(t)},el('b',{textContent:t[1]}),el('span',{textContent:t[2]||'Artista sin identificar'})))));i+=60;if(i<l.length)u.append(el('li',{className:'mas'},el('button',{type:'button',className:'b',textContent:`Ver más (${num(l.length-i)})`,onclick:mas})))};mas();return u},
   arts(l){return el('div',{className:'arts'},...l.map(a=>el('button',{type:'button',className:'art',onclick:()=>ir({v:'artista',k:a[0],n:a[1]})},a[1],el('small',{textContent:a[2]}))))},
   portada(){return this.trae({q:'portada'},'',d=>{this.lista=d.total>0;if(!d.total)return[el('p',{className:'vacio',textContent:'El catálogo todavía no está armado en el PC. Mientras tanto, busca tu tema arriba.'})];
-    return[el('div',{className:'ests'},...d.est.map((e,i)=>el('button',{type:'button',className:'est e'+i%5,onclick:()=>ir({v:'estante',n:e[0]})},el('b',{textContent:e[0]}),el('span',{textContent:e[1]?cuantos(e[1],'artista','artistas'):cuantos(e[2],'tema','temas')}))),el('button',{type:'button',className:'est az',onclick:()=>ir({v:'letra'})},el('b',{textContent:'Todos los artistas'}),el('span',{textContent:num(d.arts)}))),
+    return[el('div',{className:'ests'},...d.est.map((e,i)=>el('button',{type:'button',className:'est e'+i%5,onclick:()=>ir({v:'estante',n:e[0]})},el('b',{textContent:e[0]}),el('span',{textContent:cuantos(e[2],'tema','temas')}))),el('button',{type:'button',className:'est az',onclick:()=>ir({v:'letra'})},el('b',{textContent:'Todos los artistas'}),el('span',{textContent:cuantos(d.arts,'artista','artistas')}))),
       el('button',{type:'button',className:'b fuerte',style:'width:100%;margin-top:14px;min-height:54px;font-size:20px',textContent:'Que elija el Monstruo',onclick:async()=>{const r=await Red.pide({q:'azar'});if(r.tema)hoja(r.tema,true)}}),el('p',{className:'nota',style:'margin-top:12px',textContent:cuantos(d.total,'tema','temas')+' en la carta'})]})},
   pinta(s){const v=s?.v;if(v==='estante')return this.trae({q:'estante',n:s.n},s.n,d=>[d.arts?this.arts(d.arts):this.temas(d.temas)]);if(v==='artista')return this.trae({q:'artista',k:s.k},s.n,d=>[this.temas(d.temas)]);
     if(v==='letra')return this.trae({q:'letra',l:s.l},'Todos los artistas',d=>[el('div',{className:'abc'},...d.ls.map(x=>el('button',{type:'button',className:x===d.l?'si':'',textContent:x,onclick:()=>{const n={v:'letra',l:x};history.replaceState(n,'');this.pinta(n)}}))),this.arts(d.arts)]);
@@ -171,7 +171,7 @@ let tecla=0; $('q').oninput=()=>{clearTimeout(tecla);tecla=setTimeout(()=>{const
 
 /* ---- pedir un tema ---- */
 function hoja(t,azar){
-  const h=$('hoja'),q=el('input',{type:'text',maxLength:40,value:nombre,autocomplete:'off'}),dato=el('input',{type:'text',maxLength:90,placeholder:'está de cumpleaños',autocomplete:'off'}),av=el('p',{className:'nota',style:'margin-top:10px'}),b=el('button',{className:'b fuerte',textContent:'Cantar este tema'}); av.setAttribute('role','status'); let igual=false,tk=0;
+  const h=$('hoja'),q=el('input',{type:'text',placeholder:'Nombre de quien agarrará el micrófono',maxLength:40,value:nombre,autocomplete:'off'}),dato=el('input',{type:'text',maxLength:90,placeholder:'Algo que contar de quien canta',autocomplete:'off'}),av=el('p',{className:'nota',style:'margin-top:10px'}),b=el('button',{className:'b fuerte',textContent:'Cantar este tema'}); av.setAttribute('role','status'); let igual=false,tk=0;
   const f=el('form',{onsubmit:async e=>{e.preventDefault();if(!q.value.trim())return q.focus();b.disabled=true;av.className='nota';av.textContent=Red.con?'Buscando una versión que funcione…':'Se envía apenas vuelva la conexión…';tk=tk||Date.now()+Math.random();
     const d=await Red.pide({q:'pide',tk,k:t[0],quien:q.value.trim(),dato:dato.value.trim(),igual});tk=0;b.disabled=false;
     if(d.rep){igual=true;b.textContent='Cantarlo igual';av.textContent=`Ese tema ya lo canta ${d.rep}.`;return} if(d.no){av.className='nota mal';av.textContent=d.no;return}
@@ -191,7 +191,7 @@ function cola(){
   $('vc').replaceChildren(...(E.recibe?[]:[el('p',{className:'vacio',textContent:'Por ahora no se reciben más temas.'})]),E.ahora?el('div',{className:'esc'},el('span',{textContent:'En el escenario'}),el('b',{textContent:E.ahora.quien}),el('span',{textContent:E.ahora.t})):'',
     E.cola.length?el('ol',{className:'cl'},...E.cola.map(x=>el('li',{className:x.mio?'mio':''},el('i',{textContent:x.mal?'':++n}),el('div',{},el('b',{textContent:x.quien}),el('span',{textContent:x.t}),x.dato?el('div',{className:'nota',textContent:'Dato: '+x.dato}):'',x.mal?el('div',{className:'nota mal',textContent:'YouTube no dejó tocarlo. Elige otra versión.'}):''),x.mio?el('button',{type:'button',className:'b mini',textContent:'Editar',onclick:()=>edita(x)}):''))):el('p',{className:'vacio',textContent:'La cola está vacía. Elige un tema y parte tú.'}))}
 function edita(x){
-  const h=$('hoja'),q=el('input',{type:'text',maxLength:40,value:x.quien,autocomplete:'off'}),dato=el('input',{type:'text',maxLength:90,value:x.dato||'',placeholder:'está de cumpleaños',autocomplete:'off'}),av=el('p',{className:'nota mal',style:'margin-top:10px'}),b=el('button',{className:'b fuerte',textContent:'Guardar'}); av.setAttribute('role','status');
+  const h=$('hoja'),q=el('input',{type:'text',placeholder:'Nombre de quien agarrará el micrófono',maxLength:40,value:x.quien,autocomplete:'off'}),dato=el('input',{type:'text',maxLength:90,value:x.dato||'',placeholder:'Algo que contar de quien canta',autocomplete:'off'}),av=el('p',{className:'nota mal',style:'margin-top:10px'}),b=el('button',{className:'b fuerte',textContent:'Guardar'}); av.setAttribute('role','status');
   h.replaceChildren(el('form',{onsubmit:async e=>{e.preventDefault();if(!q.value.trim())return q.focus();b.disabled=true;const d=await Red.pide({q:'edita',k:x.k,quien:q.value.trim(),dato:dato.value.trim()});b.disabled=false;if(d.no){av.textContent=d.no;return}h.close()}},
     el('h2',{textContent:'Editar tu anuncio'}),el('p',{className:'nota',style:'margin-bottom:16px',textContent:x.t}),el('label',{},'¿Quién canta?',q),el('label',{},'Dato para el animador (opcional)',dato),b,quita(x),el('button',{type:'button',className:'b',textContent:'Volver',onclick:()=>h.close()}),av)); h.showModal(); b.focus()}
 function quita(x){let ya=false;const b=el('button',{type:'button',className:'b',textContent:'Quitar de la cola',onclick:()=>{if(!ya){ya=true;b.textContent='¿Seguro?';b.classList.add('peligro');setTimeout(()=>{ya=false;b.textContent='Quitar de la cola';b.classList.remove('peligro')},3000)}else{b.disabled=true;Red.pide({q:'baja',k:x.k}).then(()=>$('hoja').close())}}});return b}

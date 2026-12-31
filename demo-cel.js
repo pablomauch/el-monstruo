@@ -7,7 +7,7 @@
   const ve=()=>estado(structuredClone(S));
   Red.conecta=()=>{Red.peer={};Red.con={open:true,send(){}};Red.aviso('Demostración: los temas no llegan a ningún TV.');ve();Vista.portada()}; Red.mira=()=>{};
   Red.pide=async m=>{await esp(m.q==='pide'?900:90);
-    if(m.q==='portada')return{total:T.length,fijos:F.length,arts:A.length,est:[['Los que nunca fallan',0,F.length],...est.map(e=>[e[0],e[1].length,0])]};
+    if(m.q==='portada')return{total:T.length,fijos:F.length,arts:A.length,est:[['Los que nunca fallan',0,F.length],...est.map(e=>[e[0],e[1].length,e[1].reduce((n,a)=>n+a[2],0)])]};
     if(m.q==='estante'){const e=est.find(e=>e[0]===m.n);return e?{arts:e[1]}:{temas:F}}
     if(m.q==='letra'){const ls=[...new Set(A.map(a=>ll(a[0])[0].toUpperCase()))],l=m.l||ls[0];return{ls,l,arts:A.filter(a=>ll(a[0])[0].toUpperCase()===l)}}
     if(m.q==='artista')return{temas:T.filter(t=>t[2]===m.k)}; if(m.q==='busca'){const p=ll(m.s).split(/\s+/);return{temas:T.filter(t=>p.every(q=>ll(t[0]).includes(q)))}}
