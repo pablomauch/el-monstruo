@@ -100,6 +100,12 @@ dialog .b{width:100%;min-height:54px;font-size:20px;margin-top:8px}
 #papel{display:grid;place-items:center;text-align:center;min-height:128px;margin:18px 6px 20px;padding:14px 18px;background:#ffe36b;color:#b3121d;font:400 29px/1.08 Pancarta,'Comic Sans MS',cursive;transform:rotate(-1.6deg);box-shadow:0 8px 24px #0009}
 #papel.vacia{color:#b3121d66}
 #alza{width:100%;min-height:54px;font-size:20px}#pav{margin-top:12px;font-size:19px}
+#vv h2{font:800 28px/1.1 var(--cartel);letter-spacing:-.03em;margin:10px 0 4px}
+.tiempo{height:10px;background:#3a1c5c;border-radius:5px;overflow:hidden;margin:16px 0}.tiempo i{display:block;height:100%;background:var(--naranjo);width:100%}
+#vvo{display:grid;gap:10px}#vvo button{border:3px solid transparent;border-radius:10px;min-height:66px;padding:10px 18px;font:800 21px/1.1 var(--cartel);letter-spacing:-.02em;text-align:left;color:var(--foco)}
+#vvo button.si{border-color:var(--foco)}#vvo.ya button:not(.si){opacity:.5}
+#vvo .pifia{background:#8e2140}#vvo .ovacion{background:#5a2a7e}#vvo .plata{background:#59647f}#vvo .oro{background:#b5500e}#vvo .pelicano{background:#ffb22e;color:#2a1000}
+#vvn{margin-top:14px;font-size:19px}
 .vacio{padding:26px 0;color:var(--tenue)}
 .mal{color:#ffb3b3}
 </style></head><body>
@@ -110,6 +116,7 @@ dialog .b{width:100%;min-height:54px;font-size:20px;margin-top:8px}
 <main id="app" hidden>
   <div class="tope"><b>El Monstruo</b><button type="button" id="yo"></button></div>
   <div id="red" role="status" hidden></div><div id="turno" role="status" hidden></div>
+  <section id="vv" hidden><h2 id="vvq"></h2><p id="vvt"></p><div class="tiempo"><i id="vvb"></i></div><div id="vvo"></div><p id="vvn" class="nota" role="status"></p></section>
   <section id="vt"><div class="busca"><input type="search" id="q" placeholder="Escribe aquí el artista o el título" aria-label="Buscar tema o artista" autocomplete="off" autocorrect="off" enterkeyhint="search"></div><div id="carta"></div></section>
   <section id="vc" hidden></section>
   <section id="vp" hidden><form id="fp"><h2>Levanta una pancarta</h2><p class="nota">El público la va a mostrar en el TV.</p>
@@ -180,11 +187,21 @@ function hoja(t,azar){
   h.replaceChildren(f); if(!h.open)h.showModal(); b.focus()}
 $('hoja').onclick=e=>{if(e.target===$('hoja'))$('hoja').close()};
 
+/* ---- votación ---- */
+const PR={pifia:'Pifiadera',ovacion:'Ovación',plata:'Antorcha de plata',oro:'Antorcha de oro',pelicano:'Pelícano de Oro'}; let vFin=0,votando=false;
+function urna(){const v=E.voto,abre=!!v&&!votando;
+  if(!v){if(votando){votando=false;ver(tab)}return}
+  votando=true; vFin=Date.now()+v.seg*1000; $('vvq').textContent='¿Qué se merece '+(E.ahora?.quien||'')+'?'; $('vvt').textContent=E.ahora?.t||'';
+  if(abre){$('vvo').replaceChildren(...Object.entries(PR).map(([k,t])=>{const b=el('button',{type:'button',className:k,textContent:t,onclick:async()=>{marca(k);const d=await Red.pide({q:'voto',v:k});if(d.no)$('vvn').textContent=d.no}});b.dataset.v=k;return b}));ver(tab);navigator.vibrate?.([120,60,120])}
+  marca(v.mio); $('vvn').textContent=v.mio?`Voto recibido. Puedes cambiarlo hasta que cierre. ${v.n} ${v.n===1?'voto':'votos'} en total.`:'Gana la opción con más votos.'}
+function marca(k){$('vvo').className=k?'ya':'';for(const b of $('vvo').children){b.classList.toggle('si',b.dataset.v===k);b.setAttribute('aria-pressed',b.dataset.v===k)}}
+setInterval(()=>{if(votando)$('vvb').style.width=Math.max(0,Math.min(100,(vFin-Date.now())/150))+'%'},100);
+
 /* ---- la cola en vivo ---- */
-function estado(m){const sin=E&&!E.cat&&m.cat;E=m;if(sin&&!$('q').value)Vista.pinta(history.state);cola()}
+function estado(m){const sin=E&&!E.cat&&m.cat;E=m;if(sin&&!$('q').value)Vista.pinta(history.state);cola();urna()}
 function cola(){
   if(!E)return; const v=E.cola.filter(x=>!x.mal),i=v.findIndex(x=>x.mio),yo=E.ahora?.mio&&['presenta','canta'].includes(E.fase),t=$('turno');
-  const s=yo?(E.fase==='presenta'?'¡Te toca! Al escenario.':'Estás en escena.'):i===0?'Eres el próximo. Acércate al escenario.':i>0?`Te toca después de ${i===1?'un tema':i+' temas'} más.`:''; t.hidden=!s;t.textContent=s;t.className=yo||i===0?'ya':'';
+  const s=E.res&&PR[E.res]?`¡${PR[E.res]} para ${E.ahora?.quien}!`:yo?(E.fase==='presenta'?'¡Te toca! Al escenario.':'Estás en escena.'):i===0?'Eres el próximo. Acércate al escenario.':i>0?`Te toca después de ${i===1?'un tema':i+' temas'} más.`:''; t.hidden=!s;t.textContent=s;t.className=yo||i===0?'ya':'';
   const c=yo?'ya':i===0?'prox':'';if(c&&c!==antes)navigator.vibrate?.(c==='ya'?[300,120,300,120,500]:[200,100,200]);antes=c;
   $('fp').hidden=!E.pan;$('pno').hidden=!!E.pan;
   $('bc').textContent=v.length?`La cola (${v.length})`:'La cola'; let n=0;
@@ -195,12 +212,12 @@ function edita(x){
   h.replaceChildren(el('form',{onsubmit:async e=>{e.preventDefault();if(!q.value.trim())return q.focus();b.disabled=true;const d=await Red.pide({q:'edita',k:x.k,quien:q.value.trim(),dato:dato.value.trim()});b.disabled=false;if(d.no){av.textContent=d.no;return}h.close()}},
     el('h2',{textContent:'Editar tu anuncio'}),el('p',{className:'nota',style:'margin-bottom:16px',textContent:x.t}),el('label',{},'¿Quién canta?',q),el('label',{},'Dato para el animador (opcional)',dato),b,quita(x),el('button',{type:'button',className:'b',textContent:'Volver',onclick:()=>h.close()}),av)); h.showModal(); b.focus()}
 function quita(x){let ya=false;const b=el('button',{type:'button',className:'b',textContent:'Quitar de la cola',onclick:()=>{if(!ya){ya=true;b.textContent='¿Seguro?';b.classList.add('peligro');setTimeout(()=>{ya=false;b.textContent='Quitar de la cola';b.classList.remove('peligro')},3000)}else{b.disabled=true;Red.pide({q:'baja',k:x.k}).then(()=>$('hoja').close())}}});return b}
-function ver(t){tab=t;$('vt').hidden=t!=='t';$('vc').hidden=t!=='c';$('vp').hidden=t!=='p';$('bp').className=t==='p'?'si':'';if(t==='p')ideas();$('bt').className=t==='t'?'si':'';$('bc').className=t==='c'?'si':'';scrollTo(0,0)}
+function ver(t){tab=t;const u=votando;$('vv').hidden=!u;$('vt').hidden=u||t!=='t';$('vc').hidden=u||t!=='c';$('vp').hidden=u||t!=='p';$('bp').className=t==='p'?'si':'';if(t==='p')ideas();$('bt').className=t==='t'?'si':'';$('bc').className=t==='c'?'si':'';scrollTo(0,0)}
 $('bt').onclick=()=>ver('t');$('bc').onclick=()=>ver('c');$('bp').onclick=()=>ver('p');
 /* ---- pancartas ---- */
 const papel=()=>{$('papel').textContent=($('msg').value.trim()||'Vine por el asado').toLocaleUpperCase('es');$('papel').classList.toggle('vacia',!$('msg').value.trim())}; $('msg').oninput=()=>{$('pav').textContent='';papel()};
 function ideas(){const c=(E?.ahora?.quien||E?.cola[0]?.quien||'').split(' ')[0],l=[...(c?[`¡${c} presidente!`,`${c}, fírmame el yeso`,`¡El Pelícano para ${c}!`]:[]),'¡Otra, otra!','Devuelvan el micrófono','Mamá, estoy en el festival'];$('ideas').replaceChildren(...l.map(t=>el('button',{type:'button',textContent:t,onclick:()=>{$('msg').value=t;$('pav').textContent='';papel()}})));papel()}
-$('fp').onsubmit=async e=>{e.preventDefault();const s=$('msg').value.trim();if(!s)return $('msg').focus();$('alza').disabled=true;const d=await Red.pide({q:'pancarta',s,quien:nombre});$('alza').disabled=false;$('pav').className='nota'+(d.no?' mal':'');$('pav').textContent=d.no||{ya:'Mira el TV: ahí va tu pancarta.',luego:'Lista. La levantan apenas termine este tema.',guarda:'Guardada. Sale cuando empiece el festival.'}[d.ok];if(!d.no){$('msg').value='';papel()}};
+$('fp').onsubmit=async e=>{e.preventDefault();const s=$('msg').value.trim();if(!s)return $('msg').focus();$('alza').disabled=true;const d=await Red.pide({q:'pancarta',s,quien:nombre});$('alza').disabled=false;$('pav').className='nota'+(d.no?' mal':'');$('pav').textContent=d.no||{ya:'Mira el TV: ya sale tu pancarta.',luego:'Lista. La levantan apenas termine este tema.',guarda:'Guardada. Sale cuando empiece el festival.'}[d.ok];if(!d.no){$('msg').value='';papel()}};
 function entra(){$('entra').hidden=true;$('app').hidden=$('barra').hidden=false;$('yo').replaceChildren(el('b',{textContent:nombre}),el('span',{textContent:'Cambiar'}));$('yo').setAttribute('aria-label','Cambiar nombre: '+nombre);ver(tab);if(!Red.peer){history.replaceState(null,'');Red.aviso('Conectando con el karaoke…');Red.conecta()}}
 $('entra').onsubmit=e=>{e.preventDefault();const n=$('nom').value.replace(/\s+/g,' ').trim();if(!n)return;nombre=n;pon('nombre',n);anota(n);entra()};
 $('yo').onclick=()=>{$('app').hidden=$('barra').hidden=true;$('entra').hidden=false;$('nom').value=nombre;$('nom').focus()};
