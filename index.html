@@ -160,7 +160,12 @@ textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--foco);
 .cq{display:grid;grid-template-columns:200px 1fr;gap:22px;padding:18px 0 20px;align-items:start}
 @media(max-width:560px){.cq{grid-template-columns:1fr}}
 #celqr{background:#fff;border-radius:10px;padding:14px;line-height:0}
-#celqr svg,#qrs svg{width:100%;height:auto;display:block}
+#invita{display:flex;gap:20px;align-items:center;margin-bottom:26px}
+#invita h2{font-size:26px;margin-bottom:4px}#invita .fila{margin-top:12px}
+#panqr{flex:none;width:184px;background:#fff;border-radius:10px;padding:13px;line-height:0}
+#invita.no #panqr,#invita.no p,#invita.no h2{display:none}
+@media(max-width:520px){#invita{align-items:flex-start;flex-direction:column}}
+#celqr svg,#panqr svg,#qrs svg{width:100%;height:auto;display:block}
 #celurl{display:block;margin-top:12px;overflow-wrap:anywhere}
 #qrtv{position:fixed;z-index:5;right:2vw;bottom:10.5vh;width:17vh;transition:width .5s,right .5s,bottom .5s,transform .5s}
 #qrs{background:#fff;border-radius:1.2vh;padding:1.3vh}
@@ -239,7 +244,8 @@ textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--foco);
         </div>
         <p id="aviso" class="nota mal" role="alert" style="margin-top:10px"></p>
       </div>
-      <div class="fila" style="justify-content:space-between;margin-bottom:6px"><h2 id="hcola" style="margin:0">Cola</h2><span class="fila"><span id="celn" class="nota bien"></span><button type="button" class="b" id="celulares">QR para celulares</button></span></div>
+      <div id="invita"><div id="panqr"></div><div><h2>Pide tu tema</h2><p>Escanea el código con tu celular, elige qué cantar y entras a la cola.</p><div class="fila"><button type="button" class="b" id="celulares">Opciones y código grande</button><span id="celn" class="nota bien"></span></div></div></div>
+      <h2 id="hcola">Cola</h2>
       <ol id="cola"></ol>
       <div class="sec" id="shist">
         <div class="fila" style="justify-content:space-between"><h2>Ya cantaron</h2><button class="b mini" id="limpiar">Nueva noche</button></div>
@@ -259,11 +265,18 @@ textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--foco);
     <section>
       <label class="chk"><input type="checkbox" id="recibe">Recibir temas de los celulares</label>
       <label class="chk"><input type="checkbox" id="parejo">Turnos parejos: nadie canta su segundo tema antes de que los demás canten el primero</label>
+      <label class="chk" id="lrpan"><input type="checkbox" id="rpan">Recibir pancartas de los celulares</label>
       <label>Temas en espera por persona<select id="tope"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="5">5</option><option value="0">Sin límite</option></select></label>
       <div class="fila"><button type="button" class="b" id="celotro">Cambiar el código</button><span class="nota">El código anterior deja de servir.</span></div>
     </section>
+    <section id="pcelt" hidden><h3>Pancartas que mandaron</h3><ul id="pcelista"></ul></section>
   </div>
 </dialog>
+<dialog id="ded" aria-labelledby="tded"><form class="aj" id="edf">
+  <h2 id="tded">Editar el anuncio</h2><p class="nota" id="edt" style="margin-bottom:14px"></p>
+  <label>¿Quién canta?<input type="text" id="edq" maxlength="60" autocomplete="off"></label>
+  <label>Dato para el animador (opcional)<input type="text" id="edd" maxlength="90" autocomplete="off"></label>
+  <div class="fila"><button class="b fuerte">Guardar</button><button type="button" class="b" id="edno">Cancelar</button></div></form></dialog>
 
 <dialog id="ajustes" aria-labelledby="taj">
   <div class="aj">
@@ -326,7 +339,7 @@ textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--foco);
 <script src="pancartas.js"></script><script src="conexion.js"></script>
 <script>
 'use strict';
-const VERSION='0.10.1';
+const VERSION='0.11.0';
 const $=id=>document.getElementById(id);
 const SUB='La Quinta se mudó a tu living. Pon los temas, reparte los turnos y que el Monstruo decida.';
 const canal=new BroadcastChannel('el-monstruo');
@@ -413,7 +426,7 @@ const fin=(s)=>/[.!?…]$/.test(s)?s:s+'.';
 function panel(){
   $('ver').textContent='versión '+VERSION; document.body.classList.add('pn');
   const CL='el-monstruo-1';
-  let S={cola:[],hist:[],cfg:{voz:'',vol:.8,seg:12,auto:true,full:false,motor:'navegador',elVoz:'',sala:'',recibe:true,parejo:true,tope:3},usadas:{}};
+  let S={cola:[],hist:[],cfg:{voz:'',vol:.8,seg:12,auto:true,full:false,motor:'navegador',elVoz:'',sala:'',recibe:true,rpan:true,pcel:[],parejo:true,tope:3},usadas:{}};
   try{const g=JSON.parse(localStorage.getItem(CL)||'null'); if(g)S={...S,...g,cfg:{...S.cfg,...g.cfg}}}catch(e){}
   Son.vol(S.cfg.vol);
   const guardar=()=>{try{localStorage.setItem(CL,JSON.stringify(S))}catch(e){}};
@@ -728,7 +741,8 @@ function panel(){
         if(m.q==='late')return c.open&&c.send({late:1}); if(m.q==='hola'){o.de=String(m.de||'').slice(0,40);this.manda(c);return di({v:1})}
         let d;try{d=await this.atiende(o,m)}catch(e){d={no:e.message||'Algo falló en el PC. Prueba de nuevo.'}} di(d)});
       const chao=()=>{this.cons.delete(c);this.pinta()}; c.on('close',chao); c.on('error',chao)},
-    foto(de){const t=x=>({k:x.k,quien:x.quien,t:x.titulo,mio:!!de&&x.de===de,mal:!!x.error});return{t:'estado',fase,recibe:S.cfg.recibe,cat:Cat.temas.length,ahora:ahora&&t(ahora),cola:S.cola.map(t)}},
+    foto(de){const t=x=>{const mio=!!de&&x.de===de;return{k:x.k,quien:x.quien,t:x.titulo,mio,mal:!!x.error,...(mio?{dato:x.dato||''}:{})}};return{t:'estado',fase,recibe:S.cfg.recibe,pan:this.conPan(),cat:Cat.temas.length,ahora:ahora&&t(ahora),cola:S.cola.map(t)}},
+    conPan(){return !!window.Pancartas&&S.cfg.rpan&&(S.cfg.pancartas?.si??true)},
     manda(c){const o=this.cons.get(c);if(o&&c.open)try{c.send(this.foto(o.de))}catch(e){}},
     avisa(){clearTimeout(this.av);this.av=setTimeout(()=>{for(const c of this.cons.keys())this.manda(c)},120)},
     async atiende(o,m){
@@ -744,6 +758,12 @@ function panel(){
         if(!hallados.has(k)){const n=this.gasto.get(o.de)||0,tot=[...this.gasto.values()].reduce((a,b)=>a+b,0);if(n>=6)return{no:'Ya usaste tus 6 búsquedas en YouTube de hoy. Elige algo del catálogo o pídelo en el PC.'};if(tot>=60)return{no:'Se acabaron las búsquedas en YouTube para los celulares. Pídelo en el PC.'};if(!Claves.lee().yt)return{no:'El PC no tiene activada la búsqueda en YouTube.'};this.gasto.set(o.de,n+1)}
         const l=(await traer(q)).filter(v=>Prueba.mem.get(v.id)!=='no').slice(0,15); return{temas:l.map(v=>{const t=limpiar(v.t);this.yt.set(v.id,t);return['yt:'+v.id,t,`${v.c}, ${v.d}`]})}}
       if(m.q==='baja'){const i=S.cola.findIndex(x=>x.k===m.k&&x.de&&x.de===o.de);if(i>=0){S.cola.splice(i,1);pintar()}return{ok:1}}
+      if(m.q==='edita'){const x=S.cola.find(x=>x.k===m.k&&x.de&&x.de===o.de);if(!x)return{no:'Ese tema ya salió de la cola.'};const q=s(m.quien,40);if(!q)return{no:'Falta quién canta.'};x.quien=q;x.dato=s(m.dato,90);pintar();return{ok:1}}
+      if(m.q==='pancarta'){
+        const t=s(m.s,60).toLocaleUpperCase('es'),quien=s(m.quien,40);if(!this.conPan())return{no:'Por ahora no se reciben pancartas.'};if(!t)return{no:'Escribe algo primero.'};
+        const falta=Math.ceil((20000-(Date.now()-(o.pan||0)))/1000);if(falta>0)return{no:`El público está cansado. Espera ${falta} segundos.`};o.pan=Date.now();
+        S.cfg.pcel=[...(S.cfg.pcel||[]).filter(p=>p.t!==t),{t,q:quien}].slice(-30);guardar();tv('pancarta',{texto:t});this.pancartas();
+        return{ok:['descanso','presenta','voto','premio'].includes(fase)?'ya':fase==='canta'?'luego':'guarda'}}
       if(m.q==='pide'){const tk=o.de+m.tk;if(!this.hechos.has(tk)){this.hechos.set(tk,this.pide(o,m,s));if(this.hechos.size>400)this.hechos.delete(this.hechos.keys().next().value)}return this.hechos.get(tk)}
       return{no:'No entendí. Recarga la página.'}},
     async pide(o,m,s){
@@ -756,11 +776,15 @@ function panel(){
         const x=meterJusto({vid,titulo,quien,dato,de:o.de,...(dice?{dice}:{})}); return{ok:S.cola.filter(z=>!z.error).indexOf(S.cola.find(z=>z.k===x.k))+1}}
       finally{this.curso.splice(this.curso.indexOf(yo),1)}},
     pinta(){const n=this.cons.size;$('celn').textContent=n?`${n} ${n===1?'celular conectado':'celulares conectados'}`:'';$('celest').textContent=this.estado||(n?`${n} ${n===1?'celular conectado':'celulares conectados'}.`:'Listo. Todavía no entra ningún celular.');$('celest').className='nota '+(this.clase||'')},
-    qr(){const u=urlSala(S.cfg.sala);$('celqr').innerHTML=svgQR(u);$('celurl').href=u;$('celurl').textContent=u.replace('https://','')}
+    pancartas(){const l=S.cfg.pcel||[];$('pcelt').hidden=!l.length;$('pcelista').replaceChildren(...[...l].reverse().map(p=>el('li',{className:'can'},el('span',{textContent:p.t}),el('span',{className:'nota',textContent:p.q}),el('button',{type:'button',className:'b mini',textContent:'Quitar',onclick:()=>{S.cfg.pcel=S.cfg.pcel.filter(x=>x!==p);guardar();tv('cfg');this.pancartas()}}))))},
+    qr(){const u=urlSala(S.cfg.sala);$('celqr').innerHTML=$('panqr').innerHTML=svgQR(u);$('invita').classList.toggle('no',!S.cfg.recibe);$('celurl').href=u;$('celurl').textContent=u.replace('https://','')}
   };
   setInterval(()=>{for(const[c,o]of Sala.cons)if(Date.now()-o.t>40000){Sala.cons.delete(c);try{c.close()}catch(e){}Sala.pinta()}},8000);
   addEventListener('online',()=>Sala.peer?.open||Sala.ini()); addEventListener('pagehide',()=>{try{Sala.peer?.destroy()}catch(e){}}); addEventListener('pageshow',e=>e.persisted&&Sala.ini());
-  const dc=$('dcel'); $('celulares').onclick=()=>{Sala.qr();dc.showModal()}; $('cierraCel').onclick=()=>dc.close(); dc.onclick=e=>{if(e.target===dc)dc.close()};
+  /* corregir a quién se anuncia, también desde el PC */
+  let edk=0; function editar(x){edk=x.k;$('edq').value=x.quien;$('edd').value=x.dato||'';$('edt').textContent=x.titulo;$('ded').showModal()}
+  $('edf').onsubmit=e=>{e.preventDefault();const x=S.cola.find(x=>x.k===edk),q=$('edq').value.trim();if(!q)return $('edq').focus();if(x){x.quien=q;x.dato=$('edd').value.trim();pintar()}$('ded').close()}; $('edno').onclick=()=>$('ded').close();
+  const dc=$('dcel'); $('celulares').onclick=()=>{Sala.qr();Sala.pancartas();dc.showModal()}; $('cierraCel').onclick=()=>dc.close(); dc.onclick=e=>{if(e.target===dc)dc.close()};
   $('celcopia').onclick=async()=>{try{await navigator.clipboard.writeText(urlSala(S.cfg.sala));$('celcopia').textContent='Copiado'}catch(e){$('celcopia').textContent='No se pudo copiar'}setTimeout(()=>$('celcopia').textContent='Copiar enlace',1800)};
   $('celgrande').onclick=()=>tv('qr');
   $('celotro').onclick=()=>{S.cfg.sala=salaNueva();guardar();tv('cfg');Sala.qr();Sala.ini()};
@@ -878,7 +902,7 @@ function panel(){
       const mv=(d)=>()=>{const j=i+d;if(j<0||j>=S.cola.length)return;[S.cola[i],S.cola[j]]=[S.cola[j],S.cola[i]];pintar()};
       const bt=(t,a,fn,dis)=>{const b=el('button',{className:'b mini',textContent:t,title:a,onclick:fn,disabled:!!dis});b.setAttribute('aria-label',a+' '+x.quien);return b};
       return el('li',{},el('div',{},el('b',{textContent:x.quien}),el('span',{textContent:x.titulo}),x.error?el('div',{},el('div',{className:'nota mal',textContent:'No se puede tocar: '+x.error}),el('button',{className:'b mini fuerte',textContent:'Buscar otra versión',onclick:()=>otraVersion(i)})):'',x.dato?el('div',{className:'nota',textContent:x.dato}):''),
-        el('div',{className:'ac'},bt('↑','Subir',mv(-1),!i),bt('↓','Bajar',mv(1),i===S.cola.length-1),bt('✕','Quitar',()=>{S.cola.splice(i,1);pintar()})));
+        el('div',{className:'ac'},bt('↑','Subir',mv(-1),!i),bt('↓','Bajar',mv(1),i===S.cola.length-1),bt('Editar','Editar el anuncio de',()=>editar(x)),bt('✕','Quitar',()=>{S.cola.splice(i,1);pintar()})));
     }):[el('li',{className:'nota',textContent:'Todavía no hay nadie. Agrega el primer tema.'})]));
     f('shist',S.hist.length);
     $('hist').replaceChildren(...S.hist.map(x=>{const b=el('button',{className:'b mini',textContent:'¡Otra, otra!',onclick:()=>{const{voto,k,...r}=x;meter(r)}});
@@ -924,7 +948,7 @@ function panel(){
   $('cana').onclick=async()=>{const t=$('cann').value.trim(),v=idDe(t),m=t.match(/(UC[\w-]{22})/),h=t.match(/@[\w.-]+/),ref=v?'v:'+v:m?m[1]:h?h[0]:'';if(!ref)return $('cane').textContent='Escribe el @ del canal o pega el enlace de un video.';
     if(!Cat.datos)Cat.datos={canales:[],v:[],mios:[]};if(Cat.datos.mios.includes(ref)||CANALES.some(c=>c[0]===ref))return $('cane').textContent='Ese canal ya está.';Cat.datos.mios.push(ref);$('cann').value='';await Cat.actualiza(!Cat.datos.v.length).catch(()=>{});if(!Cat.datos.canales.some(c=>c.ref===ref)&&!Cat.avance){Cat.datos.mios=Cat.datos.mios.filter(r=>r!==ref);$('cane').textContent='No encontré ese canal, o ya estaba en la lista.'}};
   pintaCanales();
-  $('recibe').checked=S.cfg.recibe; $('recibe').onchange=e=>{cfg('recibe',e.target.checked);Sala.avisa()}; $('parejo').checked=S.cfg.parejo; $('parejo').onchange=e=>cfg('parejo',e.target.checked); $('tope').value=String(S.cfg.tope); $('tope').onchange=e=>cfg('tope',+e.target.value);
+  $('recibe').checked=S.cfg.recibe; $('recibe').onchange=e=>{cfg('recibe',e.target.checked);Sala.qr();Sala.avisa()}; $('rpan').checked=S.cfg.rpan; $('rpan').onchange=e=>{cfg('rpan',e.target.checked);Sala.avisa()}; $('lrpan').hidden=!window.Pancartas; $('parejo').checked=S.cfg.parejo; $('parejo').onchange=e=>cfg('parejo',e.target.checked); $('tope').value=String(S.cfg.tope); $('tope').onchange=e=>cfg('tope',+e.target.value);
   Sala.qr(); Sala.ini();
   window.Pancartas?.panel({cfg,S,tv});
   pintar(); tv('ping'); arranca();
@@ -1288,7 +1312,7 @@ function escenario(){
     else if(m.t==='descanso')descanso(m);
     else if(m.t==='obertura')obertura();
     else if(m.t==='prueba')prueba();
-    else if(m.t==='pancarta')pancartas?.levanta();
+    else if(m.t==='pancarta')m.texto?pancartas?.pide(m.texto):pancartas?.levanta();
     else if(m.t==='sig'){sig=m.sig;zocalo()}
     else if(m.t==='pausa')yt.pauseVideo(); else if(m.t==='sigue')yt.playVideo();
     else if(m.t==='final')yt.seekTo(Math.max(0,yt.getDuration()-10),true);
