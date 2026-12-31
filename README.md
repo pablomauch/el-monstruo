@@ -12,7 +12,7 @@ Los invitados escanean el QR del TV o del panel y desde su celular piden temas y
 
 La cola, los nombres y el catálogo se guardan solo en el navegador.
 
-Versión 0.11.0
+Versión 0.11.1
 
 Sonidos: grabaciones de dominio público (CC0) de VSCO 2 CE, VCSL, Virtuosity Drums y Growlybass. Conexión de celulares: PeerJS. Códigos QR: qrcode-generator (ambos MIT).
 

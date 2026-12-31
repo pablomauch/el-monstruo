@@ -339,7 +339,7 @@ textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--foco);
 <script src="pancartas.js"></script><script src="conexion.js"></script>
 <script>
 'use strict';
-const VERSION='0.11.0';
+const VERSION='0.11.1';
 const $=id=>document.getElementById(id);
 const SUB='La Quinta se mudó a tu living. Pon los temas, reparte los turnos y que el Monstruo decida.';
 const canal=new BroadcastChannel('el-monstruo');
@@ -510,7 +510,8 @@ function panel(){
   const SUELTAS=[...CHILENAS.slice(0,24),...TANGOS,...CHILENAS.slice(24)];
   const ESTANTES=[
    ['Hecho en Chile','Los Prisioneros,Américo,La Noche,Los Bunkers,Los Tres,La Ley,Lucybell,Myriam Hernández,Mon Laferte,Los Vásquez,Chico Trujillo,Santa Feria,Noche de Brujas,Garras de Amor,Sonora de Tommy Rey,La Sonora de Tommy Rey,Sonora Palacios,Los Ángeles Negros,Zalo Reyes,Buddy Richard,Cecilia,Luis Jara,Los Jaivas,Violeta Parra,Víctor Jara,Illapu,Inti Illimani,Quilapayún,Kudai,Joe Vasconcellos,Gondwana,Chancho en Piedra,Francisca Valenzuela,De Saloon,Saiko,Javiera Mena,Gepe,Jorge González,Sinergia,Cris MJ,FloyyMenor,Beto Cuevas,Alberto Plaza,Fernando Ubiergo'],
-   ['Cumbia y baile','Damas Gratis,Américo,La Noche,Ráfaga,Gilda,Los Ángeles Azules,Rodrigo,La Mona Jiménez,Amar Azul,Garras de Amor,Sombras,Néstor en Bloque,Pibes Chorros,Karina,Leo Mattioli,Selena,Noche de Brujas,Chico Trujillo,Santa Feria,Los Palmeras,Grupo 5,Agua Marina,Aventura,Romeo Santos,Carlos Vives,Juan Luis Guerra,Celia Cruz,Marc Anthony,Elvis Crespo,Los Charros,Yerba Brava,Grupo Niche,Rubén Blades,Oscar D León,Los Adolescentes,Prince Royce,Tito Nieves,Sonora Dinamita,La Sonora Dinamita,Rodolfo Aicardi,Pastor López'],
+   ['Cumbia villera y cuarteto','Damas Gratis,Gilda,Rodrigo,La Mona Jiménez,Ráfaga,Amar Azul,Pibes Chorros,Los Pibes Chorros,Yerba Brava,Néstor en Bloque,Mala Fama,Supermerk2,El Polaco,Ke Personajes,La Nueva Luna,Leo Mattioli,Los Palmeras,Antonio Ríos,Daniel Agostini,Sombras,Grupo Sombras,Karina,Dalila,Ulises Bueno,Walter Olmos,Meta Guacha,Flor de Piedra,Los Charros,La Delio Valdez,Los Totora,Agapornis,Rombai,Márama,Gladys La Bomba Tucumana,Ricky Maravilla,Pocho La Pantera,Alcides,La Repandilla'],
+   ['Cumbia y baile','Américo,La Noche,Los Ángeles Azules,Garras de Amor,Selena,Noche de Brujas,Chico Trujillo,Santa Feria,Grupo 5,Agua Marina,Aventura,Romeo Santos,Carlos Vives,Juan Luis Guerra,Celia Cruz,Marc Anthony,Elvis Crespo,Grupo Niche,Rubén Blades,Oscar D León,Los Adolescentes,Prince Royce,Tito Nieves,Sonora Dinamita,La Sonora Dinamita,Rodolfo Aicardi,Pastor López'],
    ['Tangos','Carlos Gardel,Julio Sosa,Roberto Goyeneche,Edmundo Rivero,Aníbal Troilo,Astor Piazzolla,Adriana Varela,Susana Rinaldi,Hugo del Carril,Ignacio Corsini,Tita Merello,Libertad Lamarque,Amelita Baltar,Alberto Castillo,Alberto Podestá,Ángel Vargas,Floreal Ruiz,Raúl Lavié,Francisco Canaro,Juan D Arienzo,Juan D’Arienzo,Carlos Di Sarli,Osvaldo Pugliese,Enrique Santos Discépolo,Cacho Castaña,Argentino Ledesma,Jorge Falcón,Rubén Juárez,María Graña'],
    ['Rock latino','Soda Stereo,Gustavo Cerati,Los Prisioneros,Enanitos Verdes,Los Enanitos Verdes,Maná,Caifanes,Hombres G,Los Fabulosos Cadillacs,Andrés Calamaro,Charly García,Fito Páez,Los Auténticos Decadentes,Vilma Palma e Vampiros,Vilma Palma,Virus,La Ley,Los Bunkers,Los Tres,Lucybell,Café Tacuba,Café Tacvba,Miguel Mateos,Sui Generis,Rata Blanca,Los Rodríguez,Jarabe de Palo,Bersuit Vergarabat,Babasónicos,Molotov,Héroes del Silencio,Los Pericos,La Renga,Los Abuelos de la Nada,GIT,Zoé,Joaquín Sabina,Fiskales Ad Hok,Chancho en Piedra,El Tri,Duncan Dhu,Mecano,Alaska y Dinarama,Nacha Pop,Los Toreros Muertos'],
    ['Baladas para sufrir','Luis Miguel,Juan Gabriel,Camilo Sesto,José José,Rocío Dúrcal,Ana Gabriel,Myriam Hernández,Cristian Castro,Ricardo Arjona,Ricardo Montaner,Franco de Vita,Chayanne,José Luis Perales,Raphael,Yuri,Pimpinela,Amanda Miguel,Marco Antonio Solís,Los Bukis,Alejandro Sanz,Laura Pausini,Sin Bandera,Eros Ramazzotti,Leo Dan,Sandro,Los Ángeles Negros,Palito Ortega,Rocío Jurado,Isabel Pantoja,Paloma San Basilio,Miguel Bosé,Mon Laferte,Roberto Carlos,Julio Iglesias,Nino Bravo,Diego Verdaguer,Los Temerarios,Gianluca Grignani,Tiziano Ferro,Ednita Nazario,José Feliciano,Armando Manzanero,Dyango,Emmanuel,Leonardo Favio,Jeanette'],
@@ -561,19 +562,32 @@ function panel(){
         const mu=Array.from({length:Math.min(5,m.length)},(_,j)=>m[Math.floor((j+.5)*m.length/Math.min(5,m.length))]);const q=await Promise.all(mu.map(x=>Prueba.probar(x[0])));c.ok=q.filter(z=>z==='no').length<=q.length*.6}
       /* si falla todo, el problema es la dirección desde donde se abre y no los canales */
       const bloq=can.some(c=>c.n)&&can.every(c=>c.ok===false); if(bloq)for(const c of can)delete c.ok;
-      const ks=ant.canales.findIndex(c=>c.ref==='sueltas'); can.push({ref:'sueltas',id:'sueltas',nombre:'Chilenos y tangos sueltos',ok:true}); if(ks>=0)for(const x of ant.v)if(x[2]===ks)v.push([x[0],x[1],can.length-1,x[3]]);
-      const dat={fecha:nuevo?Date.now():ant.fecha,visto:Date.now(),canales:can.map(({ref,id,nombre,lista,n,ok,fallo})=>({ref,id,nombre,lista,n:n||0,ok,fallo})),v,mios:ant.mios||[],bloq,buscadas:ant.buscadas||[]};
+      const ks=ant.canales.findIndex(c=>c.ref==='sueltas'); can.push({ref:'sueltas',id:'sueltas',nombre:'Sumados artista por artista',ok:true}); if(ks>=0)for(const x of ant.v)if(x[2]===ks)v.push([x[0],x[1],can.length-1,x[3]]);
+      const dat={fecha:nuevo?Date.now():ant.fecha,visto:Date.now(),canales:can.map(({ref,id,nombre,lista,n,ok,fallo})=>({ref,id,nombre,lista,n:n||0,ok,fallo})),v,mios:ant.mios||[],bloq,buscadas:ant.buscadas||[],dia:ant.dia,usadas:ant.usadas};
       dice('Ordenando el catálogo…'); this.datos=dat; try{await this.pon('datos',dat)}catch(e){} await this.indexa();
       if(!bloq)await this.sueltas(dat,dice); this.avance=''},
+    /* lo que los canales no traen: 1 búsqueda por artista de los estantes (hasta 50 videos cada una) y después temas puntuales. Máximo 50 por día. */
     async sueltas(dat,dice){
-      const k=dat.canales.length-1,ya=new Set(dat.buscadas),faltan=SUELTAS.filter(([t,a])=>!ya.has(a+'|'+t)&&!(this.porArt.get(clArt(a))||[]).some(g=>g.kt.includes(clTem(t)))).slice(0,40); let i=0;
-      for(const[t,a]of faltan){dice(`Buscando temas chilenos y tangos: ${++i} de ${faltan.length}`);
-        try{const r=await yapi('search',{part:'snippet',type:'video',videoEmbeddable:'true',videoSyndicated:'true',maxResults:15,regionCode:'CL',q:`${a} ${t} karaoke`}),pt=clTem(t),ap=pt.includes(' ')?'':' '+clArt(a).split(' ').pop()+' ', /* con títulos de una palabra, exige también el artista */
-            c=(r.items||[]).filter(x=>{const n=llano(texto(x.snippet.title));return/karaoke|instrumental|pista/.test(n)&&(' '+n+' ').includes(' '+pt+' ')&&(' '+n+' ').includes(ap)}).map(x=>x.id.videoId);
-          if(c.length){const d=await yapi('videos',{part:'contentDetails,status',id:c.join(',')}),D=new Map(d.items.map(x=>[x.id,x]));
-            for(const id of c.filter(id=>this.sirve(D.get(id))).slice(0,5))if(!dat.v.some(x=>x[0]===id))dat.v.push([id,`${a} - ${t}`,k,this.seg(D.get(id))])}
-          dat.buscadas.push(a+'|'+t)}catch(e){break}}
-      dat.canales[k].n=dat.v.filter(x=>x[2]===k).length; if(!faltan.length)return; try{await this.pon('datos',dat)}catch(e){} await this.indexa()},
+      const k=dat.canales.length-1,ya=new Set(dat.buscadas),vis=new Set(),hoy=new Date().toDateString(),tope=50-(dat.dia===hoy?dat.usadas||0:0);
+      const arts=[1,2,0,3,4,5,7,6,8,9,10].flatMap(i=>ESTANTES[i][1].split(',')).filter(a=>{const c=clArt(a);if(vis.has(c))return false;vis.add(c);return!ya.has('A:'+c)&&(this.porArt.get(c)?.length||0)<6});
+      const temas=SUELTAS.filter(([t,a])=>!ya.has(a+'|'+t)&&!arts.some(x=>clArt(x)===clArt(a))&&!(this.porArt.get(clArt(a))||[]).some(g=>g.kt.includes(clTem(t))));
+      const todo=[...arts.map(a=>['',a]),...temas],van=todo.slice(0,Math.max(0,tope)),hay=new Set(dat.v.map(x=>x[0])); let i=0,ok=0;
+      for(const[t,a]of van){dice(`Completando ${a}: ${++i} de ${van.length}`);
+        try{const x=await yapi('search',{part:'snippet',type:'video',videoEmbeddable:'true',videoSyndicated:'true',maxResults:t?15:50,regionCode:'CL',q:`${a} ${t} karaoke`.replace(/ +/g,' ')});ok++;
+          const m=new Map(); for(const y of x.items||[]){const id=y.id.videoId,tt=texto(y.snippet.title);if(hay.has(id)||!/karaoke|instrumental|pista/.test(llano(tt)))continue;const te=t?(this.calza(tt,t,a)?t:''):this.temaDe(tt,a);if(te)m.set(id,te)}
+          if(m.size){const d=await yapi('videos',{part:'contentDetails,status',id:[...m.keys()].join(',')}),D=new Map(d.items.map(x=>[x.id,x])); let n=0;
+            for(const[id,te]of m)if(this.sirve(D.get(id))&&(!t||n++<5)){hay.add(id);dat.v.push([id,`${a} - ${te}`,k,this.seg(D.get(id))])}}
+          dat.buscadas.push(t?a+'|'+t:'A:'+clArt(a))}catch(e){break}}
+      dat.usadas=(dat.dia===hoy?dat.usadas||0:0)+ok; dat.dia=hoy; dat.faltan=todo.length-ok; dat.canales[k].n=dat.v.filter(x=>x[2]===k).length; try{await this.pon('datos',dat)}catch(e){} if(ok)await this.indexa()},
+    calza(tt,t,a){const n=' '+llano(tt)+' ',pt=clTem(t);return n.includes(' '+pt+' ')&&(pt.includes(' ')||n.includes(' '+clArt(a).split(' ').pop()+' '))}, /* con títulos de una palabra, exige también el artista */
+    /* título de YouTube → tema, si de verdad es de ese artista */
+    temaDe(tt,a){
+      if(/\b(?:mix|megamix|pack|popurr[ií]|medley|enganchad[oa]s?|tutorial|top ?\d+|playlist)\b/i.test(tt))return'';
+      const c=clArt(a),P=limpiar(tt).split(' - '),i=P.findIndex(x=>clArt(x)===c); if(i>=0)return P.length>1?P[1-i]||'':'';
+      if(!c.includes(' '))return''; /* «Sombras», «Karina»: sólo si van solos a un lado del guion */
+      const j=P.findIndex(x=>(' '+llano(x)+' ').includes(' '+llano(a)+' ')); if(j<0)return''; if(P.length>1)return P[1-j];
+      const w=P[0].split(/\s+/),q=llano(a).split(' ').length; for(let b=0;b+q<=w.length;b++)if(llano(w.slice(b,b+q).join(' '))===llano(a)){w.splice(b,q);break}
+      const r=w.join(' ').replace(/^(?:de|by|[-,:]) +| +(?:de|by|[-,:])$/gi,'').replace(/[()\[\]]/g,'').trim();return r.length>1?r:''},
     seg(v){const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(v.contentDetails.duration)||[];return(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0)},
     sirve(v){if(!v||v.status.embeddable===false)return false;const r=v.contentDetails.regionRestriction,s=this.seg(v);return!((r?.blocked||[]).includes('CL')||(r?.allowed&&!r.allowed.includes('CL')))&&s>=70&&s<=560},
 
@@ -661,7 +675,7 @@ function panel(){
   function armaCat(){
     cierraRes(); if(!Claves.lee().yt){nota('');marco('clave','Activa la búsqueda, una sola vez');$('kyt2').focus();return}
     $('cata').hidden=false; pintaCat(); const b=el('button',{type:'button',className:'b fuerte',textContent:'Armar el catálogo',onclick:()=>{b.disabled=true;Cat.actualiza(true).then(()=>{Carta.portada()}).catch(()=>armaCat())}}); b.disabled=!!Cat.tarea;
-    $('carta').replaceChildren(el('p',{textContent:'Descarga los títulos de miles de karaokes y los guarda en este PC. Se hace una vez y toma unos minutos. Después buscas sin límite. Hoy usa hasta 40 de tus 100 búsquedas, para sumar temas chilenos y tangos.'}),el('div',{className:'fila',style:'margin-top:12px'},b),...(Cat.avance&&!Cat.tarea?[el('p',{className:'nota mal',textContent:Cat.avance,style:'margin-top:10px'})]:[]));
+    $('carta').replaceChildren(el('p',{textContent:'Descarga los títulos de miles de karaokes y los guarda en este PC. Se hace una vez y toma unos minutos. Después buscas sin límite. Hoy usa hasta 50 de tus 100 búsquedas, para completar los artistas que falten.'}),el('div',{className:'fila',style:'margin-top:12px'},b),...(Cat.avance&&!Cat.tarea?[el('p',{className:'nota mal',textContent:Cat.avance,style:'margin-top:10px'})]:[]));
   }
   Carta.caja=$('carta'); Carta.elige=g=>deCatalogo(g); Cat.alCambiar=()=>{pintaCat();$('abrecat').textContent=Cat.temas.length?'Ver el catálogo':'Armar el catálogo';window.pintaCanales&&pintaCanales();Sala.avisa()};
   $('abrecat').onclick=()=>{$('tema').value='';nota('');abreCat()}; $('cierraCat').onclick=()=>{$('cata').hidden=true};
@@ -942,7 +956,7 @@ function panel(){
   $('kyt').value=Claves.lee().yt||''; $('guardaYt').onclick=async()=>{Claves.pon('yt',$('kyt').value.trim());if(!$('kyt').value.trim())return di('eyt','Pega primero la clave.','mal');di('eyt','Probando…');try{await yapi('videos',{part:'id',id:'dKk5cNO0NU0'});di('eyt','Funciona. Ya puedes buscar desde el panel.','bien')}catch(e){di('eyt',e.message,'mal')}};
   $('sesion').onclick=()=>window.open('https://www.youtube.com/','yt-sesion','width=980,height=760');
 
-  window.pintaCanales=()=>{const d=Cat.datos;$('cane').textContent=Cat.tarea?Cat.avance:Cat.avance||(d?'Actualizado el '+new Date(d.visto).toLocaleDateString('es-CL'):'');$('canu').disabled=$('cana').disabled=!!Cat.tarea;$('canu').textContent=d?'Actualizar ahora':'Armar el catálogo';
+  window.pintaCanales=()=>{const d=Cat.datos;$('cane').textContent=Cat.tarea?Cat.avance:Cat.avance||(d?'Actualizado el '+new Date(d.visto).toLocaleDateString('es-CL')+(d.faltan?`. Quedan ${d.faltan} artistas y temas por completar: vuelve a actualizar mañana.`:''):'');$('canu').disabled=$('cana').disabled=!!Cat.tarea;$('canu').textContent=d?'Actualizar ahora':'Armar el catálogo';
     $('cans').replaceChildren(...(d?d.canales.map(c=>el('li',{className:'can'},el('span',{textContent:c.nombre}),el('span',{className:'nota'+(c.ok===false||c.fallo?' mal':''),textContent:c.fallo?'No se pudo bajar':c.ok===false?'No deja usar sus videos aquí':c.n.toLocaleString('es-CL')+' videos'}),...(d.mios.includes(c.ref)?[el('button',{className:'b mini',textContent:'Quitar',onclick:async()=>{d.mios=d.mios.filter(r=>r!==c.ref);const k=d.canales.indexOf(c);d.v=d.v.filter(x=>x[2]!==k).map(x=>[x[0],x[1],x[2]>k?x[2]-1:x[2],x[3]]);d.canales.splice(k,1);await Cat.pon('datos',d);await Cat.indexa();Cat.alCambiar()}})]:[]))):[el('li',{className:'nota',textContent:'Todavía no hay catálogo.'})]))};
   $('canu').onclick=()=>Cat.actualiza(!Cat.datos).catch(()=>{});
   $('cana').onclick=async()=>{const t=$('cann').value.trim(),v=idDe(t),m=t.match(/(UC[\w-]{22})/),h=t.match(/@[\w.-]+/),ref=v?'v:'+v:m?m[1]:h?h[0]:'';if(!ref)return $('cane').textContent='Escribe el @ del canal o pega el enlace de un video.';
