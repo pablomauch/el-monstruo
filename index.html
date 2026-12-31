@@ -89,7 +89,7 @@ body.tv #mundo{z-index:1}
 #z2:empty{display:none!important}
 #zocalo.pronto #z2{background:var(--foco);color:#4a1c00}
 @media(prefers-reduced-motion:reduce){#palabra.va{animation:none}}
-#pver{position:absolute;right:3vw;top:3vh;font-weight:700;font-size:max(18px,2.6vh);background:#0d0617b8;padding:.35em .8em;border-radius:6px}
+#pver{position:absolute;right:2.2vw;top:2.4vh;font-size:14px;color:#fff3e299;letter-spacing:.02em}
 #paviso{position:absolute;left:5vw;top:3vh;color:var(--foco);font-size:max(15px,2vh);text-shadow:0 0 8px #0d0617;pointer-events:none}
 input[type=password]{background:var(--hondo);border:2px solid #5a3f7d;border-radius:6px;padding:10px 12px;color:var(--foco)}
 a{color:#ffc58a}
@@ -125,6 +125,8 @@ textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--foco);
 #jugs{display:flex;gap:10px;margin-top:8px}
 #jugs iframe,#jugs>div{width:200px;height:200px;border:0;border-radius:6px;background:#000}
 #rl li[hidden]{display:none}
+#entrar2{margin-left:12px}
+#pideclic{position:fixed;z-index:9;left:50%;bottom:12vh;transform:translateX(-50%);font-size:3vh}
 
 </style>
 </head>
@@ -245,7 +247,7 @@ textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--foco);
 
 
 <div id="mundo" hidden>
-  <div id="portada"><span id="pver"></span><h1>El Monstruo</h1><p id="psub"></p><button id="entrar" class="b fuerte"></button></div>
+  <div id="portada"><span id="pver"></span><h1>El Monstruo</h1><p id="psub"></p><div class="fila"><button id="entrar" class="b fuerte"></button><button id="entrar2" class="b" hidden>Mostrar también en el TV</button></div></div>
   <p id="paviso" hidden>Haz clic en cualquier parte para oír los fuegos</p>
   <div id="palabra" aria-hidden="true"></div>
   <button id="pasar" class="b" hidden>Saltar intro</button>
@@ -258,8 +260,9 @@ textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--foco);
 <script src="pancartas.js"></script>
 <script>
 'use strict';
-const VERSION='0.7.1';
+const VERSION='0.8.0';
 const $=id=>document.getElementById(id);
+const SUB='La Quinta se mudó a tu living. Pon los temas, reparte los turnos y que el Monstruo decida.';
 const canal=new BroadcastChannel('el-monstruo');
 const ES_TV=new URLSearchParams(location.search).has('escenario');
 const azar=a=>a[Math.floor(Math.random()*a.length)];
@@ -340,9 +343,6 @@ const fin=(s)=>/[.!?…]$/.test(s)?s:s+'.';
 /* ================= PANEL ================= */
 function panel(){
   $('ver').textContent='versión '+VERSION; document.body.classList.add('pn');
-  let entro=false; try{entro=sessionStorage.getItem('em-entro')==='1'}catch(e){}
-  if(entro)$('panel').hidden=false;
-  else portada({sub:'La Quinta se mudó a tu living. Pon los temas, reparte los turnos y que el Monstruo decida.',boton:'Entrar al festival',alEntrar:{despues(M){$('panel').hidden=false;$('mundo').classList.add('fuera');try{sessionStorage.setItem('em-entro','1')}catch(e){} setTimeout(()=>{M.activo=false;$('mundo').remove()},1000)}}});
   const CL='el-monstruo-1';
   let S={cola:[],hist:[],cfg:{voz:'',vol:.8,seg:12,auto:true,full:false,motor:'navegador',elVoz:''},usadas:{}};
   try{const g=JSON.parse(localStorage.getItem(CL)||'null'); if(g)S={...S,...g,cfg:{...S.cfg,...g.cfg}}}catch(e){}
@@ -521,18 +521,41 @@ function panel(){
   $('inicio').onclick=()=>{try{sessionStorage.removeItem('em-entro')}catch(e){} location.reload()};
   $('limpiar').onclick=()=>{const b=$('limpiar'); if(!b.dataset.s){b.dataset.s=1;b.textContent='¿Borrar lo cantado?';setTimeout(()=>{delete b.dataset.s;b.textContent='Nueva noche'},4000);return} delete b.dataset.s;b.textContent='Nueva noche';S.hist=[];S.obertura=false;pintar()};
 
-  $('abrir').onclick=async()=>{
-    if(ventana&&!ventana.closed){ventana.focus();return}
-    let r='width=1280,height=760';
-    try{
-      if(window.getScreenDetails&&screen.isExtended){
-        const d=await getScreenDetails(), o=d.screens.find(s=>s!==d.currentScreen);
-        if(o)r=`left=${o.availLeft},top=${o.availTop},width=${o.availWidth},height=${o.availHeight}`;
-      }
-    }catch(e){}
-    ventana=window.open(location.pathname+'?escenario','escenario',r);
-    if(!ventana)$('aviso').textContent='El navegador bloqueó la ventana. Aprieta de nuevo «Abrir pantalla del TV» o permite las ventanas emergentes.';
-  };
+  /* ---- ventana del TV: se abre en la otra pantalla y recibe el clic «prestado» para quedar a pantalla completa ---- */
+  let quiere=null, pantallas=null, portadaM=null;
+  addEventListener('message',e=>{if(e.origin===location.origin&&e.data?.em==='aqui')ventana=e.source});
+  async function miraPantallas(){try{if(window.getScreenDetails&&screen.isExtended)pantallas=await getScreenDetails()}catch(e){}}
+  function abreVentana(){
+    const o=pantallas?.screens.find(s=>s!==pantallas.currentScreen);
+    const w=window.open(location.pathname+'?escenario','escenario',o?`popup,left=${o.availLeft},top=${o.availTop},width=${o.availWidth},height=${o.availHeight}`:'popup,width=1280,height=760');
+    if(w)ventana=w; return !!w}
+  function telon(){const q=quiere;quiere=null;if(!ventana||ventana.closed)return false;const d={em:'telon',larga:q==='larga'};
+    try{ventana.postMessage(d,{targetOrigin:location.origin,delegate:'fullscreen'})}catch(e){ventana.postMessage(d,location.origin)} return true}
+  async function abrirTV(modo){ /* siempre desde un clic */
+    if(fase==='telon'&&ventana&&!ventana.closed){quiere=modo;if(modo)telon();return true}
+    if(screen.isExtended&&!pantallas)await miraPantallas();
+    quiere=pantallas?modo:null; if(abreVentana())return true; /* sin saber cuál es el TV, primero se arrastra y después se abre el telón */
+    quiere=null; const t='Chrome bloqueó la ventana del TV. Aprieta de nuevo; si sigue igual, permite las ventanas emergentes en el ícono de la barra de direcciones.'; $('aviso').textContent=t; if($('psub'))$('psub').textContent=t; return false}
+  $('abrir').onclick=()=>abrirTV('corta');
+  async function arranca(){
+    let entro=false; try{entro=sessionStorage.getItem('em-entro')==='1'}catch(e){}
+    if(entro){$('panel').hidden=false}
+    else{
+      portadaM=portada({sub:SUB,boton:'Entrar al festival',alEntrar:{
+        async boton(M){ if($('entrar').disabled)return; $('entrar').disabled=true; if(fase==='cerrado'&&screen.isExtended&&!pantallas)await miraPantallas(); const show=!['cerrado','telon'].includes(fase); let conTV=false;
+          if(fase==='telon'&&ventana&&!ventana.closed){quiere='larga';conTV=telon()}
+          else if(!show&&screen.isExtended&&pantallas){quiere='larga';conTV=abreVentana();if(!conTV)quiere=null}
+          M.entrar({mudo:conTV||show})},
+        despues(M){portadaM=null;$('panel').hidden=false;$('mundo').classList.add('fuera');try{sessionStorage.setItem('em-entro','1')}catch(e){} setTimeout(()=>{M.activo=false;$('mundo').remove()},1000)}}});
+      portadaM.eco=(x,y,z)=>canal.postMessage({para:'tv',t:'cohete',x,y,z});
+      portadaM.alSaltar=()=>tv('salta');
+      $('entrar2').onclick=()=>abrirTV(null);
+    }
+    pintar();
+    /* si ya diste permiso, la portada sale sola en las dos pantallas */
+    try{if(screen.isExtended&&(await navigator.permissions.query({name:'window-management'})).state==='granted')await miraPantallas()}catch(e){}
+    if(!entro&&screen.isExtended&&pantallas)setTimeout(()=>{if(fase==='cerrado')abreVentana()},900);
+  }
 
   const ERR={2:'el enlace no es válido',5:'el reproductor falló',100:'el video ya no existe o es privado',101:'su dueño no deja usarlo fuera de YouTube',150:'su dueño no deja usarlo fuera de YouTube',153:'YouTube no reconoció la página desde donde se abre'};
   canal.onmessage=({data:m})=>{
@@ -540,7 +563,7 @@ function panel(){
     const cerrado=Date.now()-latido>6000||fase==='cerrado'; latido=Date.now();
     if(m.t==='adios'){caer();return}
     if(m.t==='voz-mal'){$('aviso').textContent='La voz de ElevenLabs falló: '+m.msg+' Sigue la voz del navegador.';return}
-    if(m.t==='hola'){ if(ahora){S.cola.unshift(ahora);ahora=null} fase='telon' }
+    if(m.t==='hola'){ if(ahora){S.cola.unshift(ahora);ahora=null} fase='telon'; if(quiere)telon() }
     else if(m.t==='listo'){fase='descanso';tv('descanso',{ranking:ranking(),mudo:true})}
     else if(m.t==='latido'){
       if($('portada'))Son.vol(['obertura','presenta','canta','voto','premio'].includes(m.fase)?0:S.cfg.vol);
@@ -561,14 +584,14 @@ function panel(){
     }
     pintar();
   };
-  function caer(){if(ahora){S.cola.unshift(ahora);ahora=null} fase='cerrado';latido=0;pintar()}
+  function caer(){ quiere=null;if(ahora){S.cola.unshift(ahora);ahora=null} fase='cerrado';latido=0;pintar()}
   setInterval(()=>{if(fase!=='cerrado'&&Date.now()-latido>8000&&!(ventana&&!ventana.closed))caer()},2000);
 
-  const FASES={cerrado:'La pantalla del TV está cerrada',telon:'Falta abrir el telón: haz clic en la ventana del TV',descanso:'Escenario listo',obertura:'Obertura',presenta:'Presentando a',canta:'En escena',voto:'¿Qué dice el Monstruo?',premio:'Entregando el veredicto a'};
+  const FASES={cerrado:'La pantalla del TV está cerrada',telon:'La ventana del TV está lista. Si no está en el televisor, arrástrala; después abre el telón',descanso:'Escenario listo',obertura:'Obertura',presenta:'Presentando a',canta:'En escena',voto:'¿Qué dice el Monstruo?',premio:'Entregando el veredicto a'};
   function pintar(){
     guardar(); document.body.dataset.fase=fase;
     const ab=fase!=='cerrado', f=(id,v)=>$(id).hidden=!v, hay=S.cola.some(x=>!x.error);
-    $('conex').textContent=ab?'Pantalla del TV conectada':''; $('conex').className='nota bien'; f('abrir',!ab);
+    $('conex').textContent=ab?'Pantalla del TV conectada':''; $('conex').className='nota bien'; f('abrir',!ab||fase==='telon'); $('abrir').textContent=fase==='telon'?'Abrir el telón':'Abrir pantalla del TV'; if($('entrar2'))$('entrar2').hidden=ab||!screen.isExtended;
     $('efase').textContent=FASES[fase]; $('equien').textContent=ahora?ahora.quien:''; $('etema').textContent=ahora?ahora.titulo:(fase==='cerrado'?'Esta ventana es tu control. La pantalla del TV es otra ventana, la que ve el público: ábrela y arrástrala al televisor.':fase==='descanso'&&!hay?'Agrega un tema para empezar.':'');
     f('ebarra',fase==='canta'); f('votos',fase==='voto');
     f('partir',fase==='descanso'); $('partir').disabled=!hay; $('partir').textContent=S.hist.length||S.obertura?'Seguir con la cola':'Empezar el festival';
@@ -620,7 +643,7 @@ function panel(){
   $('kyt').value=Claves.lee().yt||''; $('guardaYt').onclick=async()=>{Claves.pon('yt',$('kyt').value.trim());if(!$('kyt').value.trim())return di('eyt','Pega primero la clave.','mal');di('eyt','Probando…');try{await yapi('videos',{part:'id',id:'dKk5cNO0NU0'});di('eyt','Funciona. Ya puedes buscar desde el panel.','bien')}catch(e){di('eyt',e.message,'mal')}};
   $('sesion').onclick=()=>window.open('https://www.youtube.com/','yt-sesion','width=980,height=760');
   window.Pancartas?.panel({cfg,S,tv});
-  pintar(); tv('ping');
+  pintar(); tv('ping'); arranca();
   window._limpiar=limpiar; window._id=idDe;
 }
 
@@ -845,24 +868,25 @@ function Mundo(caja){
     efectos(t,dt); M.cS=rS;M.cA=rA;
   };
   let lentos=0,previo=0; const bucle=ms=>{requestAnimationFrame(bucle);const d=ms-previo;previo=ms;if(M.activo&&d<400){lentos=d>34?lentos+1:Math.max(0,lentos-.5);if(lentos>45&&(M.tope||1920)>960){lentos=0;M.tope=(M.tope||1920)>1280?1280:960;medir()}}if(M.activo)M.dibuja(ms)}; requestAnimationFrame(bucle);
-  M.portada=()=>{M.mix=0;M.cA=[.5,.5,1.04];const z=setInterval(()=>{if(M.mix===0&&M.activo&&it0===-1&&!M.dentro&&!document.hidden){M.cohete(R(.6,.88),R(.085,.135),0,R(.8,1.2));if(Math.random()<.5)M.cohete(R(.42,.57),R(.07,.1),0,R(.4,.55))}else if(M.dentro)clearInterval(z)},1050)};
+  M.portada=()=>{M.mix=0;M.cA=[.5,.5,1.04];const z=setInterval(()=>{if(M.mix===0&&M.activo&&it0===-1&&!M.dentro&&!document.hidden&&performance.now()-(M.ajeno||-9e9)>4000){const L=(x,y,k)=>{M.cohete(x,y,0,k);M.eco&&M.eco(x,y,k)};L(R(.6,.88),R(.085,.135),R(.8,1.2));if(Math.random()<.5)L(R(.42,.57),R(.07,.1),R(.4,.55))}else if(M.dentro)clearInterval(z)},1050)};
   return M;
 }
 /* portada compartida por el panel y la ventana del TV */
-function portada({sub,boton,corta,alEntrar}){
-  const c=$('mundo'); c.hidden=false; const M=Mundo(c); M.portada(); $('psub').textContent=sub; $('pver').textContent='Versión '+VERSION; $('entrar').textContent=boton;
+function portada({sub,boton,espejo,alEntrar}){
+  const c=$('mundo'); c.hidden=false; const M=Mundo(c); M.portada(); $('psub').textContent=sub; $('pver').textContent='v'+VERSION; $('entrar').hidden=!!espejo; $('entrar').textContent=boton;
   /* fuegos de fondo, suaves: el navegador sólo deja sonar después del primer clic o tecla */
-  Son.ini(); let fuerza=.3; M.trueno=k=>Son.fuego(k*fuerza);
-  const aviso=()=>{$('paviso').hidden=Son.suena()}, despierta=()=>Son.c.resume().then(aviso); setTimeout(aviso,400); Son.c.resume().then(aviso);
+  Son.ini(); let fuerza=espejo?0:.3, yendo=false; M.trueno=k=>Son.fuego(k*fuerza);
+  const aviso=()=>{const a=$('paviso');if(a)a.hidden=!!espejo||Son.suena()}, despierta=()=>Son.c.resume().then(aviso); setTimeout(aviso,400); Son.c.resume().then(aviso);
   addEventListener('pointerdown',despierta); addEventListener('keydown',despierta);
-  $('entrar').onclick=async()=>{
-    $('entrar').blur(); $('entrar').disabled=true; removeEventListener('pointerdown',despierta); removeEventListener('keydown',despierta);
-    await alEntrar.antes?.(); await Promise.race([Promise.all([M.listo,Son.listo,Son.c.resume()]),new Promise(r=>setTimeout(r,5000))]);
-    $('portada').classList.add('fuera'); M.dentro=true; fuerza=.42; const desde=corta?3*1.875:0, w=$('palabra'), T=['Una ciudad.','Un escenario.','Y un Monstruo.','',''];
-    const mus=Son.tema(desde); $('pasar').hidden=corta; $('pasar').onclick=()=>{M.saltar();Son.apaga(mus,.6)};
+  M.entrar=async({corta=false,mudo=false}={})=>{
+    if(yendo)return; yendo=true; $('entrar').blur(); $('entrar').disabled=true; removeEventListener('pointerdown',despierta); removeEventListener('keydown',despierta);
+    const pre=alEntrar.antes?.(); await pre; if(Son.c.state!=='running')await Promise.race([Son.c.resume(),new Promise(r=>setTimeout(r,700))]); aviso(); await Promise.race([Promise.all([M.listo,Son.listo]),new Promise(r=>setTimeout(r,5000))]);
+    $('portada').classList.add('fuera'); M.dentro=true; fuerza=mudo?0:.42; const desde=corta?3*1.875:0, w=$('palabra'), T=['Una ciudad.','Un escenario.','Y un Monstruo.','',''];
+    const mus=mudo?null:Son.tema(desde); $('pasar').hidden=corta; $('pasar').onclick=()=>{M.alSaltar&&M.alSaltar();M.saltar();Son.apaga(mus,.6)};
     await M.intro(n=>{w.textContent=T[n];w.classList.remove('va');void w.offsetWidth;w.classList.add('va')},desde);
-    w.textContent=''; $('pasar').hidden=true; $('portada').remove(); M.trueno=null; alEntrar.despues(M);
+    $('paviso').hidden=true; w.textContent=''; $('pasar').hidden=true; $('portada').remove(); M.trueno=null; alEntrar.despues(M);
   };
+  $('entrar').onclick=()=>alEntrar.boton?alEntrar.boton(M):M.entrar(alEntrar.op);
   return M;
 }
 
@@ -873,9 +897,14 @@ function escenario(){
   const pn=(t,x={})=>canal.postMessage({para:'panel',t,k:it&&it.k,...x});
   const esp=ms=>new Promise(r=>setTimeout(r,ms));
   const completa=()=>document.documentElement.requestFullscreen?.().catch(()=>{});
-  const M=portada({sub:'Esta es la pantalla del público. Llévala al TV y abre el telón.',boton:'Abrir el telón',corta:true,alEntrar:{
-    antes(){completa();Son.vol(C.vol)},
-    despues(){listo=true;fase='descanso';pn('listo')}}});
+  const madre=window.opener&&!window.opener.closed?window.opener:null;
+  const M=portada({sub:madre?SUB:'Esta es la pantalla del público. Llévala al TV y abre el telón.',boton:'Abrir el telón',espejo:!!madre,alEntrar:{op:{corta:true},
+    antes(){Son.vol(C.vol);return completa()},
+    despues(){listo=true;fase='descanso';pn('listo');if(!Son.suena())pideClic()}}});
+  /* el panel «presta» su clic: con eso esta ventana pasa sola a pantalla completa y puede sonar */
+  addEventListener('message',e=>{if(e.origin===location.origin&&e.data?.em==='telon')M.entrar({corta:!e.data.larga})});
+  if(madre)$('portada').onclick=()=>M.entrar({corta:true});
+  function pideClic(){const a=document.createElement('button');a.className='b fuerte';a.id='pideclic';a.textContent='Haz clic aquí para activar el sonido';a.onclick=()=>{Son.c.resume();completa();a.remove()};document.body.append(a)}
   const GENERAL=[.5,.52,1.1], PRES=[.5,.565,1.46];
 
   /* video dentro de la pantalla LED, o a pantalla completa */
@@ -964,7 +993,9 @@ function escenario(){
 
   canal.onmessage=({data:m})=>{
     if(m.para!=='tv')return; if(m.cfg){const f=C.full;C=m.cfg;Son.vol(C.vol);if(f!==C.full){M.activo=true;ubicar();if($('video').classList.contains('on'))verVideo(true)}}
-    if(m.t==='ping'){pn(listo?'latido':'hola',{fase,it});return}
+    if(m.t==='ping'){pn(listo?'latido':'hola',{fase,it});madre&&madre.postMessage({em:'aqui'},location.origin);return}
+    if(m.t==='cohete'){M.ajeno=performance.now();if(!M.dentro)M.cohete(m.x,m.y,0,m.z);return}
+    if(m.t==='salta'){M.saltar();return}
     if(!listo)return;
     if(m.t==='presentar')presentar(m);
     else if(m.t==='dale'){if(fase==='presenta'&&suelta)suelta()}
@@ -980,8 +1011,8 @@ function escenario(){
   };
   const pancartas=window.Pancartas?.tv({M,cfg:()=>C,fase:()=>fase});
   addEventListener('pagehide',()=>pn('adios'));
-  document.addEventListener('dblclick',()=>document.fullscreenElement||completa());
-  pn('hola'); window._M=M; window._pc=pancartas;
+  document.addEventListener('click',()=>document.fullscreenElement||!$('portada')&&completa());
+  madre&&madre.postMessage({em:'aqui'},location.origin); pn('hola'); window._M=M; window._pc=pancartas;
 }
 ES_TV?escenario():panel();
 </script>
