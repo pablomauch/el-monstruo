@@ -156,6 +156,19 @@ textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--foco);
 
 #catt{white-space:normal;overflow:visible}
 
+/* celulares */
+.cq{display:grid;grid-template-columns:200px 1fr;gap:22px;padding:18px 0 20px;align-items:start}
+@media(max-width:560px){.cq{grid-template-columns:1fr}}
+#celqr{background:#fff;border-radius:10px;padding:14px;line-height:0}
+#celqr svg,#qrs svg{width:100%;height:auto;display:block}
+#celurl{display:block;margin-top:12px;overflow-wrap:anywhere}
+#qrtv{position:fixed;z-index:5;right:2vw;bottom:10.5vh;width:17vh;transition:width .5s,right .5s,bottom .5s,transform .5s}
+#qrs{background:#fff;border-radius:1.2vh;padding:1.3vh}
+#qrtv b{display:block;text-align:center;font-weight:700;font-size:2.7vh;line-height:1.1;margin-bottom:.9vh;text-shadow:0 0 1.4vh #000,0 0 .5vh #000}
+#qrtv.grande{width:58vh;right:50%;bottom:50%;transform:translate(50%,50%)}
+#qrtv.grande #qrs{padding:4vh;border-radius:2.4vh;box-shadow:0 0 0 200vmax #0d0617b3}
+#qrtv.grande b{position:relative;z-index:1;font:800 5vh/1.1 var(--cartel);letter-spacing:-.03em;margin:0 -20vh 2.4vh}
+
 </style>
 </head>
 <body>
@@ -226,7 +239,7 @@ textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--foco);
         </div>
         <p id="aviso" class="nota mal" role="alert" style="margin-top:10px"></p>
       </div>
-      <h2 id="hcola">Cola</h2>
+      <div class="fila" style="justify-content:space-between;margin-bottom:6px"><h2 id="hcola" style="margin:0">Cola</h2><span class="fila"><span id="celn" class="nota bien"></span><button type="button" class="b" id="celulares">QR para celulares</button></span></div>
       <ol id="cola"></ol>
       <div class="sec" id="shist">
         <div class="fila" style="justify-content:space-between"><h2>Ya cantaron</h2><button class="b mini" id="limpiar">Nueva noche</button></div>
@@ -235,6 +248,23 @@ textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--foco);
     </section>
   </div>
 </main>
+<dialog id="dcel" aria-labelledby="tcel">
+  <div class="aj">
+    <div class="fila" style="justify-content:space-between"><h2 id="tcel">Pedir temas desde el celular</h2><button class="b mini" id="cierraCel">Cerrar</button></div>
+    <div class="cq"><div id="celqr"></div><div>
+      <p>Escanean el código, eligen un tema de la carta y entra solo a la cola.</p>
+      <p id="celest" class="nota" role="status" style="margin:8px 0 14px"></p>
+      <div class="fila"><button type="button" class="b fuerte" id="celgrande">Código grande en el TV</button><button type="button" class="b" id="celcopia">Copiar enlace</button></div>
+      <a id="celurl" class="nota" target="_blank" rel="noopener"></a></div></div>
+    <section>
+      <label class="chk"><input type="checkbox" id="recibe">Recibir temas de los celulares</label>
+      <label class="chk"><input type="checkbox" id="parejo">Turnos parejos: nadie canta su segundo tema antes de que los demás canten el primero</label>
+      <label>Temas en espera por persona<select id="tope"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="5">5</option><option value="0">Sin límite</option></select></label>
+      <div class="fila"><button type="button" class="b" id="celotro">Cambiar el código</button><span class="nota">El código anterior deja de servir.</span></div>
+    </section>
+  </div>
+</dialog>
+
 <dialog id="ajustes" aria-labelledby="taj">
   <div class="aj">
     <div class="fila" style="justify-content:space-between"><h2 id="taj">Configuración</h2><button class="b mini" id="cierra">Cerrar</button></div>
@@ -289,16 +319,20 @@ textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--foco);
 </div>
 <div id="tv" hidden>
   <div id="video"><div id="yt"></div></div>
+  <div id="qrtv" hidden><b>Pide tu tema</b><div id="qrs"></div></div>
   <div id="zocalo"><span id="z1"></span><span id="z2"></span></div>
 </div>
 
-<script src="pancartas.js"></script>
+<script src="pancartas.js"></script><script src="conexion.js"></script>
 <script>
 'use strict';
-const VERSION='0.9.0';
+const VERSION='0.10.0';
 const $=id=>document.getElementById(id);
 const SUB='La Quinta se mudó a tu living. Pon los temas, reparte los turnos y que el Monstruo decida.';
 const canal=new BroadcastChannel('el-monstruo');
+/* la página de los celulares vive siempre en internet, aunque el panel se abra desde la carpeta */
+const urlSala=s=>(/^(localhost|127\.|\[)/.test(location.hostname)||location.protocol==='file:'?'https://pablomauch.github.io/el-monstruo/':location.origin+location.pathname.replace(/[^/]*$/,''))+'cel.html#'+s;
+const svgQR=t=>{if(!window.qrcode)return'';const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})};
 const ES_TV=new URLSearchParams(location.search).has('escenario');
 const azar=a=>a[Math.floor(Math.random()*a.length)];
 
@@ -379,7 +413,7 @@ const fin=(s)=>/[.!?…]$/.test(s)?s:s+'.';
 function panel(){
   $('ver').textContent='versión '+VERSION; document.body.classList.add('pn');
   const CL='el-monstruo-1';
-  let S={cola:[],hist:[],cfg:{voz:'',vol:.8,seg:12,auto:true,full:false,motor:'navegador',elVoz:''},usadas:{}};
+  let S={cola:[],hist:[],cfg:{voz:'',vol:.8,seg:12,auto:true,full:false,motor:'navegador',elVoz:'',sala:'',recibe:true,parejo:true,tope:3},usadas:{}};
   try{const g=JSON.parse(localStorage.getItem(CL)||'null'); if(g)S={...S,...g,cfg:{...S.cfg,...g.cfg}}}catch(e){}
   Son.vol(S.cfg.vol);
   const guardar=()=>{try{localStorage.setItem(CL,JSON.stringify(S))}catch(e){}};
@@ -456,12 +490,15 @@ function panel(){
   Prueba.ini();
   /* =============== CATÁLOGO: miles de karaokes guardados en este PC, para buscar sin gastar búsquedas de YouTube =============== */
   /* en orden de preferencia: si un tema está en varios, se prueba primero la versión del canal de más arriba */
-  const CANALES=[['UCgJdYYa_ikkx_2eU5pNU3nw',12000],['UCMCTwnYVJbbh4qmo5EtJabg',6000],['UCM7WMzCuiphHd0ZyE2H_Tzw',6000],['@CantaKaraokeArgentina',6000],['UCzjOCGo_Kd9CCQVGD2zUVTg',6000],['@cantokaraoketv',6000],['v:dKk5cNO0NU0',8000],['@KaraokeLatinoCo',4000],['v:Slt6qtkUhjM',4000],['@singkingkaraoke',7000],['UCbqcG1rdt9LMwOJN4PyGTKg',7000],['UCWLqO9ztz16a_Ko4YB9PnFQ',12000],['UCYi9TC1HC_U2kaRAK6I4FSQ',5000],['v:rAupLYs1oAE',4000]];
-  /* no hay un canal chileno: los que falten después de bajar los canales se buscan uno a uno (1 búsqueda cada uno, una sola vez) */
+  const CANALES=[['UCgJdYYa_ikkx_2eU5pNU3nw',12000],['UCMCTwnYVJbbh4qmo5EtJabg',6000],['UCM7WMzCuiphHd0ZyE2H_Tzw',6000],['@CantaKaraokeArgentina',6000],['UCzjOCGo_Kd9CCQVGD2zUVTg',6000],['@cantokaraoketv',6000],['v:dKk5cNO0NU0',8000],['@KaraokeLatinoCo',4000],['v:Slt6qtkUhjM',4000],['UCWLqO9ztz16a_Ko4YB9PnFQ',12000],['@singkingkaraoke',7000],['UCbqcG1rdt9LMwOJN4PyGTKg',7000],['UCYi9TC1HC_U2kaRAK6I4FSQ',5000],['v:rAupLYs1oAE',4000]];
+  /* no hay un canal chileno ni uno de tangos: los que falten después de bajar los canales se buscan uno a uno (1 búsqueda cada uno, una sola vez) */
   const CHILENAS='El Baile de los que Sobran|Los Prisioneros;Tren al Sur|Los Prisioneros;Estrechez de Corazón|Los Prisioneros;Amiga Mía|Los Prisioneros;Paramar|Los Prisioneros;La Voz de los 80|Los Prisioneros;Te Vas|Américo;El Embrujo|Américo;Que Levante la Mano|Américo;Que Nadie Se Entere|La Noche;Amor Entre Sábanas|La Noche;Miénteme Una Vez|Los Vásquez;Tú Me Quemas|Los Vásquez;Loca|Chico Trujillo;Un Año Más|Sonora de Tommy Rey;Bailando Solo|Los Bunkers;Llueve Sobre la Ciudad|Los Bunkers;Ven Aquí|Los Bunkers;Miño|Los Bunkers;Ahora Que No Estás|Los Bunkers;Déjate Caer|Los Tres;Un Amor Violento|Los Tres;He Barrido el Sol|Los Tres;La Espada y la Pared|Los Tres;El Duelo|La Ley;Día Cero|La Ley;Mentira|La Ley;Aquí|La Ley;El Hombre que Yo Amo|Myriam Hernández;Huele a Peligro|Myriam Hernández;Tu Falta de Querer|Mon Laferte;Amárrame|Mon Laferte;Y Volveré|Los Ángeles Negros;Murió la Flor|Los Ángeles Negros;Una Lágrima en la Garganta|Zalo Reyes;Tu Cariño Se Me Va|Buddy Richard;Todos Juntos|Los Jaivas;Gracias a la Vida|Violeta Parra;Te Recuerdo Amanda|Víctor Jara;Vuelvo Para Vivir|Illapu;Lejos del Amor|Illapu;Sin Despertar|Kudai;Ya Nada Queda|Kudai;Sembrando en el Mar|Lucybell;Cuando Respiro en Tu Boca|Lucybell;Mágico|Joe Vasconcellos;Armonía de Amor|Gondwana'.split(';').map(x=>x.split('|'));
+  const TANGOS='Por una Cabeza|Carlos Gardel;El Día que Me Quieras|Carlos Gardel;Volver|Carlos Gardel;Mi Buenos Aires Querido|Carlos Gardel;Adiós Muchachos|Carlos Gardel;Caminito|Carlos Gardel;La Cumparsita|Carlos Gardel;Yira Yira|Carlos Gardel;Cambalache|Julio Sosa;El Último Café|Julio Sosa;Naranjo en Flor|Roberto Goyeneche;Balada para un Loco|Roberto Goyeneche;Garúa|Roberto Goyeneche;Los Mareados|Roberto Goyeneche;Malena|Roberto Goyeneche;Sur|Edmundo Rivero'.split(';').map(x=>x.split('|'));
+  const SUELTAS=[...CHILENAS.slice(0,24),...TANGOS,...CHILENAS.slice(24)];
   const ESTANTES=[
    ['Hecho en Chile','Los Prisioneros,Américo,La Noche,Los Bunkers,Los Tres,La Ley,Lucybell,Myriam Hernández,Mon Laferte,Los Vásquez,Chico Trujillo,Santa Feria,Noche de Brujas,Garras de Amor,Sonora de Tommy Rey,La Sonora de Tommy Rey,Sonora Palacios,Los Ángeles Negros,Zalo Reyes,Buddy Richard,Cecilia,Luis Jara,Los Jaivas,Violeta Parra,Víctor Jara,Illapu,Inti Illimani,Quilapayún,Kudai,Joe Vasconcellos,Gondwana,Chancho en Piedra,Francisca Valenzuela,De Saloon,Saiko,Javiera Mena,Gepe,Jorge González,Sinergia,Cris MJ,FloyyMenor,Beto Cuevas,Alberto Plaza,Fernando Ubiergo'],
    ['Cumbia y baile','Damas Gratis,Américo,La Noche,Ráfaga,Gilda,Los Ángeles Azules,Rodrigo,La Mona Jiménez,Amar Azul,Garras de Amor,Sombras,Néstor en Bloque,Pibes Chorros,Karina,Leo Mattioli,Selena,Noche de Brujas,Chico Trujillo,Santa Feria,Los Palmeras,Grupo 5,Agua Marina,Aventura,Romeo Santos,Carlos Vives,Juan Luis Guerra,Celia Cruz,Marc Anthony,Elvis Crespo,Los Charros,Yerba Brava,Grupo Niche,Rubén Blades,Oscar D León,Los Adolescentes,Prince Royce,Tito Nieves,Sonora Dinamita,La Sonora Dinamita,Rodolfo Aicardi,Pastor López'],
+   ['Tangos','Carlos Gardel,Julio Sosa,Roberto Goyeneche,Edmundo Rivero,Aníbal Troilo,Astor Piazzolla,Adriana Varela,Susana Rinaldi,Hugo del Carril,Ignacio Corsini,Tita Merello,Libertad Lamarque,Amelita Baltar,Alberto Castillo,Alberto Podestá,Ángel Vargas,Floreal Ruiz,Raúl Lavié,Francisco Canaro,Juan D Arienzo,Juan D’Arienzo,Carlos Di Sarli,Osvaldo Pugliese,Enrique Santos Discépolo,Cacho Castaña,Argentino Ledesma,Jorge Falcón,Rubén Juárez,María Graña'],
    ['Rock latino','Soda Stereo,Gustavo Cerati,Los Prisioneros,Enanitos Verdes,Los Enanitos Verdes,Maná,Caifanes,Hombres G,Los Fabulosos Cadillacs,Andrés Calamaro,Charly García,Fito Páez,Los Auténticos Decadentes,Vilma Palma e Vampiros,Vilma Palma,Virus,La Ley,Los Bunkers,Los Tres,Lucybell,Café Tacuba,Café Tacvba,Miguel Mateos,Sui Generis,Rata Blanca,Los Rodríguez,Jarabe de Palo,Bersuit Vergarabat,Babasónicos,Molotov,Héroes del Silencio,Los Pericos,La Renga,Los Abuelos de la Nada,GIT,Zoé,Joaquín Sabina,Fiskales Ad Hok,Chancho en Piedra,El Tri,Duncan Dhu,Mecano,Alaska y Dinarama,Nacha Pop,Los Toreros Muertos'],
    ['Baladas para sufrir','Luis Miguel,Juan Gabriel,Camilo Sesto,José José,Rocío Dúrcal,Ana Gabriel,Myriam Hernández,Cristian Castro,Ricardo Arjona,Ricardo Montaner,Franco de Vita,Chayanne,José Luis Perales,Raphael,Yuri,Pimpinela,Amanda Miguel,Marco Antonio Solís,Los Bukis,Alejandro Sanz,Laura Pausini,Sin Bandera,Eros Ramazzotti,Leo Dan,Sandro,Los Ángeles Negros,Palito Ortega,Rocío Jurado,Isabel Pantoja,Paloma San Basilio,Miguel Bosé,Mon Laferte,Roberto Carlos,Julio Iglesias,Nino Bravo,Diego Verdaguer,Los Temerarios,Gianluca Grignani,Tiziano Ferro,Ednita Nazario,José Feliciano,Armando Manzanero,Dyango,Emmanuel,Leonardo Favio,Jeanette'],
    ['Pop para gritar','Shakira,Thalía,Paulina Rubio,Gloria Trevi,RBD,Juanes,Ricky Martin,Enrique Iglesias,Belinda,Jesse & Joy,Julieta Venegas,Natalia Oreiro,Miranda!,Miranda,Morat,Camila,Alejandra Guzmán,Fey,Kudai,Ha*Ash,Luis Fonsi,Sebastián Yatra,Carlos Baute,Diego Torres,Axel,Floricienta,Erreway,La Oreja de Van Gogh,Reik,Rosana,Christina Aguilera,Kany García,Fanny Lu,Bacilos,David Bisbal,Amaia Montero,El Sueño de Morfeo,Aleks Syntek,Magneto,Timbiriche,Flans,Lali,Tini,Camilo,Aitana'],
@@ -511,15 +548,15 @@ function panel(){
         const mu=Array.from({length:Math.min(5,m.length)},(_,j)=>m[Math.floor((j+.5)*m.length/Math.min(5,m.length))]);const q=await Promise.all(mu.map(x=>Prueba.probar(x[0])));c.ok=q.filter(z=>z==='no').length<=q.length*.6}
       /* si falla todo, el problema es la dirección desde donde se abre y no los canales */
       const bloq=can.some(c=>c.n)&&can.every(c=>c.ok===false); if(bloq)for(const c of can)delete c.ok;
-      const ks=ant.canales.findIndex(c=>c.ref==='sueltas'); can.push({ref:'sueltas',id:'sueltas',nombre:'Temas chilenos sueltos',ok:true}); if(ks>=0)for(const x of ant.v)if(x[2]===ks)v.push([x[0],x[1],can.length-1,x[3]]);
+      const ks=ant.canales.findIndex(c=>c.ref==='sueltas'); can.push({ref:'sueltas',id:'sueltas',nombre:'Chilenos y tangos sueltos',ok:true}); if(ks>=0)for(const x of ant.v)if(x[2]===ks)v.push([x[0],x[1],can.length-1,x[3]]);
       const dat={fecha:nuevo?Date.now():ant.fecha,visto:Date.now(),canales:can.map(({ref,id,nombre,lista,n,ok,fallo})=>({ref,id,nombre,lista,n:n||0,ok,fallo})),v,mios:ant.mios||[],bloq,buscadas:ant.buscadas||[]};
       dice('Ordenando el catálogo…'); this.datos=dat; try{await this.pon('datos',dat)}catch(e){} await this.indexa();
       if(!bloq)await this.sueltas(dat,dice); this.avance=''},
     async sueltas(dat,dice){
-      const k=dat.canales.length-1,ya=new Set(dat.buscadas),faltan=CHILENAS.filter(([t,a])=>!ya.has(a+'|'+t)&&!(this.porArt.get(clArt(a))||[]).some(g=>g.kt.includes(clTem(t)))).slice(0,40); let i=0;
-      for(const[t,a]of faltan){dice(`Buscando temas chilenos: ${++i} de ${faltan.length}`);
-        try{const r=await yapi('search',{part:'snippet',type:'video',videoEmbeddable:'true',videoSyndicated:'true',maxResults:15,regionCode:'CL',q:`${a} ${t} karaoke`}),pt=clTem(t),
-            c=(r.items||[]).filter(x=>{const n=llano(texto(x.snippet.title));return/karaoke|instrumental|pista/.test(n)&&n.includes(pt)}).map(x=>x.id.videoId);
+      const k=dat.canales.length-1,ya=new Set(dat.buscadas),faltan=SUELTAS.filter(([t,a])=>!ya.has(a+'|'+t)&&!(this.porArt.get(clArt(a))||[]).some(g=>g.kt.includes(clTem(t)))).slice(0,40); let i=0;
+      for(const[t,a]of faltan){dice(`Buscando temas chilenos y tangos: ${++i} de ${faltan.length}`);
+        try{const r=await yapi('search',{part:'snippet',type:'video',videoEmbeddable:'true',videoSyndicated:'true',maxResults:15,regionCode:'CL',q:`${a} ${t} karaoke`}),pt=clTem(t),ap=pt.includes(' ')?'':' '+clArt(a).split(' ').pop()+' ', /* con títulos de una palabra, exige también el artista */
+            c=(r.items||[]).filter(x=>{const n=llano(texto(x.snippet.title));return/karaoke|instrumental|pista/.test(n)&&(' '+n+' ').includes(' '+pt+' ')&&(' '+n+' ').includes(ap)}).map(x=>x.id.videoId);
           if(c.length){const d=await yapi('videos',{part:'contentDetails,status',id:c.join(',')}),D=new Map(d.items.map(x=>[x.id,x]));
             for(const id of c.filter(id=>this.sirve(D.get(id))).slice(0,5))if(!dat.v.some(x=>x[0]===id))dat.v.push([id,`${a} - ${t}`,k,this.seg(D.get(id))])}
           dat.buscadas.push(a+'|'+t)}catch(e){break}}
@@ -536,12 +573,14 @@ function panel(){
       for(const[x,A,B]of P)if(B){const c=cual(clArt(A),clArt(B));lado.set(x[2],(lado.get(x[2])||0)+c)}
       const M=new Map();
       for(const[x,A,B]of P){let art='',tem=A;if(B){const c=cual(clArt(A),clArt(B))||((lado.get(x[2])||0)>=0?1:-1);[art,tem]=c>0?[A,B]:[B,A]} const ka=clArt(art),kt=clTem(tem);if(!kt)continue;const k=ka+'|'+kt;let g=M.get(k);if(!g)M.set(k,g={k,ka,kt,a:art,t:tem,v:[]});else{g.t=mejor(g.t,tem);if(art)g.a=mejor(g.a,art)}g.v.push([x[0],x[3],x[2]])}
-      this.temas=[...M.values()]; for(const g of this.temas)g.v.sort((a,b)=>a[2]-b[2]),g.pal=(g.ka+' '+llano(g.a)+' '+g.kt).split(' ');
+      this.porClave=M; this.temas=[...M.values()]; for(const g of this.temas)g.v.sort((a,b)=>a[2]-b[2]),g.pal=(g.ka+' '+llano(g.a)+' '+g.kt).split(' ');
       this.porArt=new Map();for(const g of this.temas)if(g.ka){let l=this.porArt.get(g.ka);if(!l)this.porArt.set(g.ka,l=[]);l.push(g)}
       this.fijos=INFALTABLES.map(([t,a])=>M.get(clArt(a)+'|'+clTem(t))).filter(Boolean); this.gana=new Set(this.fijos);
     },
     estantes(){return[...(this.fijos?.length?[{n:'Los que nunca fallan',l:this.fijos}]:[]),...ESTANTES.map(([n,as])=>{const ks=[...new Set(as.split(',').map(clArt))].filter(k=>this.porArt.has(k));return{n,arts:ks,l:ks.flatMap(k=>this.porArt.get(k))}}).filter(e=>e.l.length)]},
     artistas(ks){return(ks||[...this.porArt.keys()].filter(k=>this.porArt.get(k).length>1)).map(k=>{const l=this.porArt.get(k),c=new Map();for(const g of l)c.set(g.a,(c.get(g.a)||0)+1);return{k,n:[...c].sort((a,b)=>b[1]-a[1])[0][0],l}})},
+    deArtista(k){return[...(this.porArt.get(k)||[])].sort((x,y)=>this.gana.has(y)-this.gana.has(x)||y.v.length-x.v.length||x.t.localeCompare(y.t,'es'))},
+    abecedario(L){const A=this.artistas().sort((a,b)=>a.n.localeCompare(b.n,'es')),ini=a=>{const c=llano(a.n)[0]?.toUpperCase();return/[A-Z]/.test(c)?c:'#'},ls=[...new Set(A.map(ini))].sort(),l=ls.includes(L)?L:ls.find(x=>x==='A')||ls[0];return{ls,l,arts:A.filter(a=>ini(a)===l)}},
     busca(q,max=60){
       const T=llano(q).replace(/\bkaraoke\b/g,'').split(' ').filter(Boolean);if(!T.length)return[];const f=T.join(' ');
       const mira=(ig)=>{const r=[];for(const g of this.temas){let s=0,ok=true;for(const t of T){let m=0;for(const p of g.pal){if(p===t){m=3;break}if(p.startsWith(t))m=Math.max(m,2);else if(ig&&t.length>4&&cerca(p,t))m=Math.max(m,1)}if(!m){ok=false;break}s+=m}if(!ok)continue;
@@ -567,9 +606,9 @@ function panel(){
     estante(e){if(!e.arts)return this.pone(this.volver(e.n,()=>this.portada()),this.lista(e.l));
       this.pone(this.volver(e.n,()=>this.portada()),el('div',{className:'arts'},...Cat.artistas(e.arts).map(a=>this.ficha(a,()=>this.estante(e)))))},
     ficha(a,atras){return el('button',{type:'button',className:'art',onclick:()=>this.artista(a,atras)},a.n,el('small',{textContent:a.l.length}))},
-    artista(a,atras){this.pone(this.volver(a.n,atras),this.lista([...a.l].sort((x,y)=>Cat.gana.has(y)-Cat.gana.has(x)||y.v.length-x.v.length||x.t.localeCompare(y.t,'es'))))},
-    letras(L){const A=Cat.artistas().sort((a,b)=>a.n.localeCompare(b.n,'es')),ini=a=>{const c=llano(a.n)[0]?.toUpperCase();return/[A-Z]/.test(c)?c:'#'},ls=[...new Set(A.map(ini))].sort();L=L||ls.find(x=>x==='A')||ls[0];
-      this.pone(this.volver('Todos los artistas',()=>this.portada()),el('div',{className:'abc'},...ls.map(x=>el('button',{type:'button',className:x===L?'si':'',textContent:x,onclick:()=>this.letras(x)}))),el('div',{className:'arts'},...A.filter(a=>ini(a)===L).map(a=>this.ficha(a,()=>this.letras(L)))))},
+    artista(a,atras){this.pone(this.volver(a.n,atras),this.lista(Cat.deArtista(a.k)))},
+    letras(q){const{ls,l:L,arts}=Cat.abecedario(q);
+      this.pone(this.volver('Todos los artistas',()=>this.portada()),el('div',{className:'abc'},...ls.map(x=>el('button',{type:'button',className:x===L?'si':'',textContent:x,onclick:()=>this.letras(x)}))),el('div',{className:'arts'},...arts.map(a=>this.ficha(a,()=>this.letras(L)))))},
     resultados(q,fuera){const l=Cat.busca(q);this.pone(...(l.length?[this.lista(l,40)]:[el('p',{className:'nota',textContent:`«${q}» no está en el catálogo.`})]),el('div',{className:'fila',style:'margin:14px 0 4px'},el('button',{type:'button',className:'b',textContent:'Buscar en todo YouTube',onclick:fuera}),el('span',{className:'nota',textContent:'Gasta 1 de las 100 búsquedas del día'})))}
   };
   /* ---- tema: buscar en YouTube aquí mismo o pegar un enlace ---- */
@@ -609,9 +648,9 @@ function panel(){
   function armaCat(){
     cierraRes(); if(!Claves.lee().yt){nota('');marco('clave','Activa la búsqueda, una sola vez');$('kyt2').focus();return}
     $('cata').hidden=false; pintaCat(); const b=el('button',{type:'button',className:'b fuerte',textContent:'Armar el catálogo',onclick:()=>{b.disabled=true;Cat.actualiza(true).then(()=>{Carta.portada()}).catch(()=>armaCat())}}); b.disabled=!!Cat.tarea;
-    $('carta').replaceChildren(el('p',{textContent:'Descarga los títulos de miles de karaokes y los guarda en este PC. Se hace una vez y toma unos minutos. Después buscas sin límite. Hoy usa hasta 40 de tus 100 búsquedas, para sumar temas chilenos.'}),el('div',{className:'fila',style:'margin-top:12px'},b),...(Cat.avance&&!Cat.tarea?[el('p',{className:'nota mal',textContent:Cat.avance,style:'margin-top:10px'})]:[]));
+    $('carta').replaceChildren(el('p',{textContent:'Descarga los títulos de miles de karaokes y los guarda en este PC. Se hace una vez y toma unos minutos. Después buscas sin límite. Hoy usa hasta 40 de tus 100 búsquedas, para sumar temas chilenos y tangos.'}),el('div',{className:'fila',style:'margin-top:12px'},b),...(Cat.avance&&!Cat.tarea?[el('p',{className:'nota mal',textContent:Cat.avance,style:'margin-top:10px'})]:[]));
   }
-  Carta.caja=$('carta'); Carta.elige=g=>deCatalogo(g); Cat.alCambiar=()=>{pintaCat();$('abrecat').textContent=Cat.temas.length?'Ver el catálogo':'Armar el catálogo';window.pintaCanales&&pintaCanales()};
+  Carta.caja=$('carta'); Carta.elige=g=>deCatalogo(g); Cat.alCambiar=()=>{pintaCat();$('abrecat').textContent=Cat.temas.length?'Ver el catálogo':'Armar el catálogo';window.pintaCanales&&pintaCanales();Sala.avisa()};
   $('abrecat').onclick=()=>{$('tema').value='';nota('');abreCat()}; $('cierraCat').onclick=()=>{$('cata').hidden=true};
   Cat.ini().then(()=>{const d=Cat.datos;if(d&&Claves.lee().yt&&Date.now()-d.visto>7*864e5&&!ahora)Cat.actualiza(Date.now()-d.fecha>28*864e5).catch(()=>{})});
   function otraVersion(i){const x=S.cola.splice(i,1)[0];pintar();quitar();$('quien').value=x.quien;$('dato').value=x.dato||'';$('tema').value=x.titulo;$('aviso').textContent='';$('form').scrollIntoView({block:'start',behavior:'smooth'});buscar()}
@@ -631,14 +670,18 @@ function panel(){
     else e=new Error('YouTube respondió con el error '+r.status+'.'); throw e;
   }
   const marco=(que,titulo)=>{$('res').hidden=false;$('rt').textContent=titulo;$('rl').hidden=que!=='lista';$('sinclave').hidden=que!=='clave'};
-  async function buscar(){
-    const q=$('tema').value.trim(); $('ferr').textContent=''; if(!q){nota('Escribe un tema o un grupo.','mal');$('tema').focus();return}
-    if(!Claves.lee().yt){nota('');marco('clave','Activa la búsqueda, una sola vez');$('kyt2').focus();return}
-    $('cata').hidden=true; const n=++nb,k=q.toLowerCase(); nota('Buscando…'); let l=hallados.get(k);
-    try{
+  async function traer(q){ /* gasta 1 de las 100 búsquedas del día; lo ya buscado se recuerda */
+    const k=q.toLowerCase(); let l=hallados.get(k);
       if(!l){const a=await yapi('search',{part:'snippet',type:'video',videoEmbeddable:'true',videoSyndicated:'true',maxResults:25,regionCode:'CL',relevanceLanguage:'es',q:/karaoke/i.test(q)?q:q+' karaoke'}); const ids=(a.items||[]).map(x=>x.id.videoId).filter(Boolean); if(!ids.length)l=[];
         else{const d=await yapi('videos',{part:'contentDetails,status',id:ids.join(',')}),D=new Map(d.items.map(x=>[x.id,x])); l=a.items.filter(x=>{const v=D.get(x.id.videoId),r=v?.contentDetails.regionRestriction;return v&&v.status.embeddable!==false&&!(r?.blocked||[]).includes('CL')&&(!r?.allowed||r.allowed.includes('CL'))}).map(x=>({id:x.id.videoId,t:texto(x.snippet.title),c:texto(x.snippet.channelTitle),m:x.snippet.thumbnails.medium?.url,d:dur(D.get(x.id.videoId).contentDetails.duration)}))}
         hallados.set(k,l)}
+    return l}
+  async function buscar(){
+    const q=$('tema').value.trim(); $('ferr').textContent=''; if(!q){nota('Escribe un tema o un grupo.','mal');$('tema').focus();return}
+    if(!Claves.lee().yt){nota('');marco('clave','Activa la búsqueda, una sola vez');$('kyt2').focus();return}
+    $('cata').hidden=true; const n=++nb; nota('Buscando…'); let l;
+    try{
+      l=await traer(q);
     }catch(e){if(n!==nb)return;nota(e.message,'mal');if(e.clave){marco('clave','Activa la búsqueda, una sola vez');$('kyt2').value=Claves.lee().yt||''}return}
     if(n!==nb)return; if(!l.length){cierraRes();return nota('No encontré karaokes que se puedan usar aquí. Prueba con otro nombre.','mal')}
     nota(''); marco('lista',''); $('rl').scrollTop=0; Prueba.limpia();
@@ -661,6 +704,66 @@ function panel(){
     meter({vid:vid.id,titulo,quien,dato:$('dato').value.trim(),...(vid.dice&&titulo===vid.nombre?{dice:vid.dice}:{})});
     $('form').reset(); quitar(); cierraRes(); $('rl').replaceChildren(); $('cata').hidden=true; nota('Agregado a la cola.','bien'); $('tema').focus();
   };
+  /* =============== CELULARES: el PC es el anfitrión; los teléfonos preguntan y el PC responde. Las claves nunca salen de aquí =============== */
+  function meterJusto(x){ /* turnos parejos: nadie va por su segundo tema antes de que los demás canten el primero */
+    x={k:Date.now()+Math.random(),...x}; if(!S.cfg.parejo){S.cola.push(x);pintar();return x}
+    const v=new Map(),da=q=>{const c=llano(q),n=(v.get(c)||0)+1;v.set(c,n);return n}; if(ahora)da(ahora.quien);
+    const vueltas=S.cola.map(o=>da(o.quien)),mia=da(x.quien); let i=S.cola.length; while(i>0&&vueltas[i-1]>mia)i--; S.cola.splice(i,0,x); pintar(); return x}
+  if(!/^[a-z0-9]{8}$/.test(S.cfg.sala||''))S.cfg.sala=salaNueva();
+  function salaNueva(){return Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>'abcdefghjkmnpqrstuvwxyz23456789'[n%31]).join('')}
+  const Sala={
+    peer:null,cons:new Map(),hechos:new Map(),curso:[],yt:new Map(),gasto:new Map(),estado:'',reloj:0,av:0,
+    pon(t,c=''){this.estado=t;this.clase=c;this.pinta()},
+    ini(){
+      clearTimeout(this.reloj); if(!window.Peer)return this.pon('Falta el archivo conexion.js.','mal'); try{this.peer?.destroy()}catch(e){} this.cons.clear();
+      const p=this.peer=new Peer('el-monstruo-'+S.cfg.sala,window.EM_BROKER||{}); this.pon('Conectando…');
+      const otra=ms=>{if(p!==this.peer)return;clearTimeout(this.reloj);this.reloj=setTimeout(()=>this.ini(),ms)};
+      p.on('open',()=>p===this.peer&&this.pon('','bien')); p.on('connection',c=>this.llega(c));
+      p.on('disconnected',()=>{if(p===this.peer&&!p.destroyed){this.pon('Sin conexión con internet. Reintentando…','mal');clearTimeout(this.reloj);this.reloj=setTimeout(()=>{try{p.reconnect()}catch(e){otra(1000)}},2500)}});
+      p.on('error',e=>{if(p!==this.peer||e.type==='peer-unavailable'||e.type==='webrtc')return;
+        if(e.type==='unavailable-id'){this.pon('Reabriendo la sala…');return otra(4000)} this.pon('Sin conexión con internet. Reintentando…','mal');otra(5000)})},
+    llega(c){
+      c.on('open',()=>{this.cons.set(c,{t:Date.now(),de:''});this.pinta();this.manda(c)});
+      c.on('data',async m=>{const o=this.cons.get(c);if(!o||!m||typeof m!=='object')return;o.t=Date.now();const di=d=>{try{c.open&&c.send({r:m.r,d})}catch(e){}};
+        if(m.q==='late')return c.open&&c.send({late:1}); if(m.q==='hola'){o.de=String(m.de||'').slice(0,40);this.manda(c);return di({v:1})}
+        let d;try{d=await this.atiende(o,m)}catch(e){d={no:e.message||'Algo falló en el PC. Prueba de nuevo.'}} di(d)});
+      const chao=()=>{this.cons.delete(c);this.pinta()}; c.on('close',chao); c.on('error',chao)},
+    foto(de){const t=x=>({k:x.k,quien:x.quien,t:x.titulo,mio:!!de&&x.de===de,mal:!!x.error});return{t:'estado',fase,recibe:S.cfg.recibe,cat:Cat.temas.length,ahora:ahora&&t(ahora),cola:S.cola.map(t)}},
+    manda(c){const o=this.cons.get(c);if(o&&c.open)try{c.send(this.foto(o.de))}catch(e){}},
+    avisa(){clearTimeout(this.av);this.av=setTimeout(()=>{for(const c of this.cons.keys())this.manda(c)},120)},
+    async atiende(o,m){
+      const T=g=>[g.k,g.t,g.a], s=(x,n)=>String(x??'').replace(/\s+/g,' ').trim().slice(0,n), A=l=>l.map(a=>[a.k,a.n,a.l.length]);
+      if(m.q==='portada')return{total:Cat.temas.length,fijos:Cat.fijos?.length||0,est:Cat.temas.length?Cat.estantes().map(e=>[e.n,e.arts?e.arts.length:0,e.l.length]):[],arts:Cat.artistas().length};
+      if(m.q==='estante'){const e=Cat.estantes().find(e=>e.n===m.n);return!e?{no:'Ese estante ya no está.'}:e.arts?{arts:A(Cat.artistas(e.arts))}:{temas:e.l.map(T)}}
+      if(m.q==='letra'){const l=Cat.abecedario(m.l);return{ls:l.ls,l:l.l,arts:A(l.arts)}}
+      if(m.q==='artista')return{temas:Cat.deArtista(s(m.k,120)).slice(0,500).map(T)};
+      if(m.q==='busca')return{temas:Cat.busca(s(m.s,80),40).map(T)};
+      if(m.q==='azar'){const l=Cat.fijos?.length?Cat.fijos:Cat.temas;return l.length?{tema:T(azar(l))}:{no:'Todavía no hay catálogo.'}}
+      if(m.q==='yt'){
+        const q=s(m.s,80),k=q.toLowerCase(),hoy=new Date().toDateString(); if(!q)return{temas:[]}; if(this.dia!==hoy){this.dia=hoy;this.gasto.clear()}
+        if(!hallados.has(k)){const n=this.gasto.get(o.de)||0,tot=[...this.gasto.values()].reduce((a,b)=>a+b,0);if(n>=6)return{no:'Ya usaste tus 6 búsquedas en YouTube de hoy. Elige algo del catálogo o pídelo en el PC.'};if(tot>=60)return{no:'Se acabaron las búsquedas en YouTube para los celulares. Pídelo en el PC.'};if(!Claves.lee().yt)return{no:'El PC no tiene activada la búsqueda en YouTube.'};this.gasto.set(o.de,n+1)}
+        const l=(await traer(q)).filter(v=>Prueba.mem.get(v.id)!=='no').slice(0,15); return{temas:l.map(v=>{const t=limpiar(v.t);this.yt.set(v.id,t);return['yt:'+v.id,t,`${v.c}, ${v.d}`]})}}
+      if(m.q==='baja'){const i=S.cola.findIndex(x=>x.k===m.k&&x.de&&x.de===o.de);if(i>=0){S.cola.splice(i,1);pintar()}return{ok:1}}
+      if(m.q==='pide'){const tk=o.de+m.tk;if(!this.hechos.has(tk)){this.hechos.set(tk,this.pide(o,m,s));if(this.hechos.size>400)this.hechos.delete(this.hechos.keys().next().value)}return this.hechos.get(tk)}
+      return{no:'No entendí. Recarga la página.'}},
+    async pide(o,m,s){
+      const quien=s(m.quien,40),dato=s(m.dato,90),clave=s(m.k,220); if(!o.de)return{no:'Recarga la página.'}; if(!quien)return{no:'Falta quién canta.'}; if(!S.cfg.recibe)return{no:'Por ahora no se reciben más temas.'};
+      const c=llano(quien),tope=+S.cfg.tope||0,esp=[...S.cola.filter(x=>!x.error),...this.curso]; if(tope&&esp.filter(x=>llano(x.quien)===c).length>=tope)return{no:`${quien} ya tiene ${tope===1?'un tema':tope+' temas'} en la cola. Cuando cante, puede pedir otro.`}; if(esp.filter(x=>x.de===o.de).length>=12)return{no:'Este celular ya tiene muchos temas en la cola.'};
+      let g=null,titulo,dice; const id=clave.startsWith('yt:')?clave.slice(3):''; if(id){titulo=this.yt.get(id);if(!titulo)return{no:'Vuelve a buscar ese tema.'}}else{g=Cat.porClave.get(clave);if(!g)return{no:'Ese tema ya no está en el catálogo.'};titulo=(g.a?g.a+' - ':'')+g.t;dice=g.a?`${g.t}, de ${g.a}`:g.t}
+      const rep=[ahora,...esp].find(x=>x&&llano(x.titulo)===llano(titulo)); if(rep&&!m.igual)return{rep:rep.quien};
+      const yo={quien,de:o.de,titulo}; this.curso.push(yo);
+      try{let vid;if(id){if(await Prueba.probar(id,true)==='no')return{no:'YouTube no deja usar ese video aquí. Elige otra versión.'};vid=id}else{const x=await Cat.version(g);if(!x)return{no:'YouTube bloquea todas las versiones de este tema. Elige otro.'};vid=x[0]}
+        const x=meterJusto({vid,titulo,quien,dato,de:o.de,...(dice?{dice}:{})}); return{ok:S.cola.filter(z=>!z.error).indexOf(S.cola.find(z=>z.k===x.k))+1}}
+      finally{this.curso.splice(this.curso.indexOf(yo),1)}},
+    pinta(){const n=this.cons.size;$('celn').textContent=n?`${n} ${n===1?'celular conectado':'celulares conectados'}`:'';$('celest').textContent=this.estado||(n?`${n} ${n===1?'celular conectado':'celulares conectados'}.`:'Listo. Todavía no entra ningún celular.');$('celest').className='nota '+(this.clase||'')},
+    qr(){const u=urlSala(S.cfg.sala);$('celqr').innerHTML=svgQR(u);$('celurl').href=u;$('celurl').textContent=u.replace('https://','')}
+  };
+  setInterval(()=>{for(const[c,o]of Sala.cons)if(Date.now()-o.t>40000){Sala.cons.delete(c);try{c.close()}catch(e){}Sala.pinta()}},8000);
+  addEventListener('online',()=>Sala.peer?.open||Sala.ini()); addEventListener('pagehide',()=>{try{Sala.peer?.destroy()}catch(e){}}); addEventListener('pageshow',e=>e.persisted&&Sala.ini());
+  const dc=$('dcel'); $('celulares').onclick=()=>{Sala.qr();dc.showModal()}; $('cierraCel').onclick=()=>dc.close(); dc.onclick=e=>{if(e.target===dc)dc.close()};
+  $('celcopia').onclick=async()=>{try{await navigator.clipboard.writeText(urlSala(S.cfg.sala));$('celcopia').textContent='Copiado'}catch(e){$('celcopia').textContent='No se pudo copiar'}setTimeout(()=>$('celcopia').textContent='Copiar enlace',1800)};
+  $('celgrande').onclick=()=>tv('qr');
+  $('celotro').onclick=()=>{S.cfg.sala=salaNueva();guardar();tv('cfg');Sala.qr();Sala.ini()};
   const meter=x=>{S.cola.push({k:Date.now()+Math.random(),...x});pintar()};
   $('demo').onclick=()=>{[{vid:'dKk5cNO0NU0',titulo:'De Música Ligera - Soda Stereo',quien:'John Doe',dato:'viene de Ñuñoa, con escala en el refrigerador'},{vid:'wmxgFa_RHDQ',titulo:'Tren al Sur - Los Prisioneros',quien:'Pablo',dato:''},{vid:'rAupLYs1oAE',titulo:'Hotel California - Eagles',quien:'Pablo y John Doe',dato:''}].forEach(meter)
 };
@@ -781,7 +884,7 @@ function panel(){
     $('hist').replaceChildren(...S.hist.map(x=>{const b=el('button',{className:'b mini',textContent:'¡Otra, otra!',onclick:()=>{const{voto,k,...r}=x;meter(r)}});
       return el('li',{},el('div',{},el('b',{textContent:x.quien}),el('span',{textContent:x.titulo}),el('div',{className:'nota',textContent:PREMIOS[x.voto].t.replace(/[¡!]/g,'')||'Sin veredicto'})),b)}));
     $('gente').replaceChildren(...[...new Set([...S.hist,...S.cola].map(x=>x.quien))].map(q=>el('option',{value:q})));
-    if(ab)tv('sig',{sig:proximo()});
+    if(ab)tv('sig',{sig:proximo()}); Sala.avisa();
   }
 
   /* ajustes */
@@ -821,6 +924,8 @@ function panel(){
   $('cana').onclick=async()=>{const t=$('cann').value.trim(),v=idDe(t),m=t.match(/(UC[\w-]{22})/),h=t.match(/@[\w.-]+/),ref=v?'v:'+v:m?m[1]:h?h[0]:'';if(!ref)return $('cane').textContent='Escribe el @ del canal o pega el enlace de un video.';
     if(!Cat.datos)Cat.datos={canales:[],v:[],mios:[]};if(Cat.datos.mios.includes(ref)||CANALES.some(c=>c[0]===ref))return $('cane').textContent='Ese canal ya está.';Cat.datos.mios.push(ref);$('cann').value='';await Cat.actualiza(!Cat.datos.v.length).catch(()=>{});if(!Cat.datos.canales.some(c=>c.ref===ref)&&!Cat.avance){Cat.datos.mios=Cat.datos.mios.filter(r=>r!==ref);$('cane').textContent='No encontré ese canal, o ya estaba en la lista.'}};
   pintaCanales();
+  $('recibe').checked=S.cfg.recibe; $('recibe').onchange=e=>{cfg('recibe',e.target.checked);Sala.avisa()}; $('parejo').checked=S.cfg.parejo; $('parejo').onchange=e=>cfg('parejo',e.target.checked); $('tope').value=String(S.cfg.tope); $('tope').onchange=e=>cfg('tope',+e.target.value);
+  Sala.qr(); Sala.ini();
   window.Pancartas?.panel({cfg,S,tv});
   pintar(); tv('ping'); arranca();
   window._limpiar=limpiar; window._id=idDe;
@@ -1171,11 +1276,12 @@ function escenario(){
   setInterval(()=>{ if(!listo)return; let cur=0,dur=0; try{cur=yt.getCurrentTime()||0;dur=yt.getDuration()||0}catch(e){} zocalo(); pn('latido',{fase,it,cur,dur})},1000);
 
   canal.onmessage=({data:m})=>{
-    if(m.para!=='tv')return; if(m.cfg){const f=C.full;C=m.cfg;Son.vol(C.vol);if(f!==C.full){M.activo=true;ubicar();if($('video').classList.contains('on'))verVideo(true)}}
+    if(m.para!=='tv')return; if(m.cfg){const f=C.full;C=m.cfg;pintaQR();Son.vol(C.vol);if(f!==C.full){M.activo=true;ubicar();if($('video').classList.contains('on'))verVideo(true)}}
     if(m.t==='ping'){pn(listo?'latido':'hola',{fase,it});madre&&madre.postMessage({em:'aqui'},location.origin);return}
     if(m.t==='cohete'){M.ajeno=performance.now();if(!M.dentro)M.cohete(m.x,m.y,0,m.z);return}
     if(m.t==='salta'){M.saltar();return}
     if(!listo)return;
+    if(m.t==='qr'){const q=$('qrtv').classList;q.toggle('grande');clearTimeout(rq);if(q.contains('grande'))rq=setTimeout(()=>q.remove('grande'),45000);return}
     if(m.t==='presentar')presentar(m);
     else if(m.t==='dale'){if(fase==='presenta'&&suelta)suelta()}
     else if(m.t==='premio')premio(m);
@@ -1188,6 +1294,9 @@ function escenario(){
     else if(m.t==='final')yt.seekTo(Math.max(0,yt.getDuration()-10),true);
     else if(m.t==='terminar'){if(fase==='canta')voto()}
   };
+  let puesto='',rq=0;
+  function pintaQR(){const k=listo&&C.recibe&&C.sala||'';$('qrtv').hidden=!k||(C.full&&fase==='canta');if(k&&k!==puesto){puesto=k;$('qrs').innerHTML=svgQR(urlSala(k))}}
+  setInterval(()=>{pintaQR();if(fase==='presenta')$('qrtv').classList.remove('grande')},500);
   const pancartas=window.Pancartas?.tv({M,cfg:()=>C,fase:()=>fase});
   addEventListener('pagehide',()=>pn('adios'));
   document.addEventListener('click',()=>document.fullscreenElement||!$('portada')&&completa());

@@ -8,10 +8,12 @@ Karaoke con videos de YouTube, cola de cantantes y animador de festival.
 2. Con el TV conectado como pantalla extendida, aprieta «Mostrar también en el TV» (la primera vez) y luego «Entrar al festival»: el TV queda con el escenario y el PC con el panel.
 3. La primera vez, aprieta «Armar el catálogo» (pide una clave gratuita de YouTube). Después elige un tema de la carta, escribe quién canta y agrégalo a la cola. Luego aprieta «Empezar el festival».
 
+Los invitados escanean el QR del TV y piden temas desde su celular (`cel.html`). El panel tiene que estar abierto.
+
 La cola, los nombres y el catálogo se guardan solo en el navegador.
 
-Versión 0.9.0
+Versión 0.10.0
 
-Sonidos: grabaciones de dominio público (CC0) de VSCO 2 CE, VCSL, Virtuosity Drums y Growlybass.
+Sonidos: grabaciones de dominio público (CC0) de VSCO 2 CE, VCSL, Virtuosity Drums y Growlybass. Conexión de celulares: PeerJS. Códigos QR: qrcode-generator (ambos MIT).
 
 `pancartas.js` es un módulo opcional: si se borra, la app funciona igual, sin pancartas del público.
