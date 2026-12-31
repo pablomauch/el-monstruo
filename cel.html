@@ -129,7 +129,7 @@ const Red={peer:null,con:null,pend:new Map(),n:0,ult:0,reloj:0,plazo:0,
   pide(m){return new Promise(ok=>{const r='r'+(++this.n)+Math.random().toString(36).slice(2,6);this.pend.set(r,{m,ok});if(this.con?.open)this.con.send({r,...m})})},
   mira(){if(!this.con)return;if(Date.now()-this.ult>13000){this.aviso('Reconectando con el karaoke…');this.conecta()}else try{this.con.send({q:'late'})}catch(e){}}
 };
-setInterval(()=>Red.mira(),4500); document.addEventListener('visibilitychange',()=>{if(!document.hidden&&nombre&&sala){if(Date.now()-Red.ult>13000)Red.conecta();else Red.mira()}});
+setInterval(()=>Red.mira(),4500); document.addEventListener('visibilitychange',()=>{if(!document.hidden&&nombre&&sala&&sala!=='demo'){if(Date.now()-Red.ult>13000)Red.conecta();else Red.mira()}});
 
 /* ---- carta ---- */
 const num=n=>n.toLocaleString('es-CL'), cuantos=(n,a,b)=>`${num(n)} ${n===1?a:b}`;
@@ -177,5 +177,8 @@ $('bt').onclick=()=>ver('t');$('bc').onclick=()=>ver('c');
 function entra(){$('entra').hidden=true;$('app').hidden=$('barra').hidden=false;$('yo').textContent=nombre;$('yo').setAttribute('aria-label','Cambiar nombre: '+nombre);ver(tab);if(!Red.peer){history.replaceState(null,'');Red.aviso('Conectando con el karaoke…');Red.conecta()}}
 $('entra').onsubmit=e=>{e.preventDefault();const n=$('nom').value.replace(/\s+/g,' ').trim();if(!n)return;nombre=n;pon('nombre',n);entra()};
 $('yo').onclick=()=>{$('app').hidden=$('barra').hidden=true;$('entra').hidden=false;$('nom').value=nombre;$('nom').focus()};
-if(!/^[a-z0-9]{8}$/.test(sala)){$('entra').hidden=false;$('entra').replaceChildren(el('h1',{textContent:'El Monstruo'}),el('p',{textContent:'Falta el código del festival. Escanea el QR que aparece en el TV.'}))}else if(nombre)entra();else $('entra').hidden=false;
+const parte=()=>{if(nombre)entra();else $('entra').hidden=false};
+if(sala==='demo'){const j=el('script',{src:'demo-cel.js',onload:parte});document.head.append(j)}
+else if(!/^[a-z0-9]{8}$/.test(sala)){$('entra').hidden=false;$('entra').replaceChildren(el('h1',{textContent:'El Monstruo'}),el('p',{textContent:'Falta el código del festival. Escanea el QR que aparece en el TV.'}))}else parte();
+addEventListener('hashchange',()=>location.reload());
 </script></body></html>
