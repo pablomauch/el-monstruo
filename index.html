@@ -89,7 +89,8 @@ body.tv #mundo{z-index:1}
 #z2:empty{display:none!important}
 #zocalo.pronto #z2{background:var(--foco);color:#4a1c00}
 @media(prefers-reduced-motion:reduce){#palabra.va{animation:none}}
-#paviso{position:absolute;right:3vw;top:3vh;color:var(--foco);font-size:max(15px,2vh);text-shadow:0 0 8px #0d0617;pointer-events:none}
+#pver{position:absolute;right:3vw;top:3vh;font-weight:700;font-size:max(18px,2.6vh);background:#0d0617b8;padding:.35em .8em;border-radius:6px}
+#paviso{position:absolute;left:5vw;top:3vh;color:var(--foco);font-size:max(15px,2vh);text-shadow:0 0 8px #0d0617;pointer-events:none}
 input[type=password]{background:var(--hondo);border:2px solid #5a3f7d;border-radius:6px;padding:10px 12px;color:var(--foco)}
 a{color:#ffc58a}
 dialog{margin:auto;border:0;border-radius:12px;padding:0;background:#1e1031;color:var(--foco);width:min(680px,94vw);max-height:90vh}
@@ -244,7 +245,7 @@ textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--foco);
 
 
 <div id="mundo" hidden>
-  <div id="portada"><h1>El Monstruo</h1><p id="psub"></p><button id="entrar" class="b fuerte"></button></div>
+  <div id="portada"><span id="pver"></span><h1>El Monstruo</h1><p id="psub"></p><button id="entrar" class="b fuerte"></button></div>
   <p id="paviso" hidden>Haz clic en cualquier parte para oír los fuegos</p>
   <div id="palabra" aria-hidden="true"></div>
   <button id="pasar" class="b" hidden>Saltar intro</button>
@@ -257,7 +258,7 @@ textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--foco);
 <script src="pancartas.js"></script>
 <script>
 'use strict';
-const VERSION='0.7.0';
+const VERSION='0.7.1';
 const $=id=>document.getElementById(id);
 const canal=new BroadcastChannel('el-monstruo');
 const ES_TV=new URLSearchParams(location.search).has('escenario');
@@ -849,7 +850,7 @@ function Mundo(caja){
 }
 /* portada compartida por el panel y la ventana del TV */
 function portada({sub,boton,corta,alEntrar}){
-  const c=$('mundo'); c.hidden=false; const M=Mundo(c); M.portada(); $('psub').textContent=sub; $('entrar').textContent=boton;
+  const c=$('mundo'); c.hidden=false; const M=Mundo(c); M.portada(); $('psub').textContent=sub; $('pver').textContent='Versión '+VERSION; $('entrar').textContent=boton;
   /* fuegos de fondo, suaves: el navegador sólo deja sonar después del primer clic o tecla */
   Son.ini(); let fuerza=.3; M.trueno=k=>Son.fuego(k*fuerza);
   const aviso=()=>{$('paviso').hidden=Son.suena()}, despierta=()=>Son.c.resume().then(aviso); setTimeout(aviso,400); Son.c.resume().then(aviso);

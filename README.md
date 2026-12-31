@@ -10,7 +10,7 @@ Karaoke con videos de YouTube, cola de cantantes y animador de festival.
 
 La cola y los nombres se guardan solo en el navegador.
 
-Versión 0.7.0
+Versión 0.7.1
 
 Sonidos: grabaciones de dominio público (CC0) de VSCO 2 CE, VCSL, Virtuosity Drums y Growlybass.
 
