@@ -174,11 +174,16 @@ textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--foco);
 #qrtv.grande #qrs{padding:4vh;border-radius:2.4vh;box-shadow:0 0 0 200vmax #0d0617b3}
 #qrtv.grande b{position:relative;z-index:1;font:800 5vh/1.1 var(--cartel);letter-spacing:-.03em;margin:0 -20vh 2.4vh}
 
-#lados{position:fixed;inset:0 0 8vh;z-index:3;overflow:hidden;pointer-events:none}
-.pclado{position:absolute;transform:translateY(110vh);transition:transform .85s cubic-bezier(.2,.9,.25,1.08)}
+#lados{position:fixed;left:0;right:0;bottom:0;z-index:3;overflow:hidden;pointer-events:none}
+#lados::before{content:'';position:absolute;inset:0;background:linear-gradient(transparent,#0d0617d9);opacity:0;transition:opacity .6s}
+.asoma #lados::before{opacity:1}
+.asoma #zocalo.on{transform:translateY(100%)}
+.pcgente{position:absolute;left:-6vw;width:112vw;transform:translateY(100%);transition:transform .8s cubic-bezier(.2,.8,.3,1)}
+.asoma .pcgente{transform:none}
+.pclado{position:absolute;transform:translateY(24vh);transition:transform .8s cubic-bezier(.2,.9,.25,1.06)}
 .pclado.on{transform:none}
-.pclado canvas{display:block;transform-origin:50% 45vh;animation:agita 1.5s ease-in-out infinite alternate}
-@keyframes agita{from{transform:rotate(-1.1deg) translateY(0)}to{transform:rotate(1.1deg) translateY(-1vh)}}
+.pclado canvas{display:block;transform-origin:50% 70%;animation:agita 1.25s ease-in-out infinite alternate}
+@keyframes agita{from{transform:rotate(-2.2deg) translateX(-.4vw)}to{transform:rotate(2.2deg) translate(.4vw,.5vh)}}
 .votos small{opacity:.85;margin-left:6px}
 
 </style>
@@ -353,7 +358,7 @@ textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--foco);
 <script src="pancartas.js"></script><script src="conexion.js"></script>
 <script>
 'use strict';
-const VERSION='0.15.0';
+const VERSION='0.16.0';
 const $=id=>document.getElementById(id);
 const SUB='La Quinta se mudó a tu living. Pon los temas, reparte los turnos y que el Monstruo decida.';
 const canal=new BroadcastChannel('el-monstruo');
