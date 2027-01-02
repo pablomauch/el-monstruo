@@ -186,6 +186,22 @@ textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--foco);
 @keyframes agita{from{transform:rotate(-2.2deg) translateX(-.4vw)}to{transform:rotate(2.2deg) translate(.4vw,.5vh)}}
 .votos small{opacity:.85;margin-left:6px}
 
+/* Monstruómetro */
+#luces{position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+#reac{position:fixed;inset:0;z-index:3;overflow:hidden;pointer-events:none}
+#reac span{position:absolute;line-height:1.15;animation:sube 2.6s cubic-bezier(.25,.6,.5,1) forwards;will-change:transform}
+@keyframes sube{0%{transform:scale(.3);opacity:0}12%{transform:translateY(calc(var(--h)*.12)) scale(1.15);opacity:1}70%{opacity:1}100%{transform:translate(var(--dx),var(--h)) rotate(var(--g));opacity:0}}
+#mono{position:fixed;z-index:3;top:9vh;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .6s;font-weight:700;text-shadow:0 0 1vh #000,0 0 .4vh #000;pointer-events:none;white-space:nowrap}
+#mono.on{opacity:1}
+#mono b{display:block;font-size:2.1vh}
+#mcara{font-size:8vh;line-height:1.2;text-shadow:none}
+#mdice{font-size:2.3vh;height:3vh;margin-bottom:1vh}
+#mbar{display:flex;flex-direction:column;gap:.5vh;width:var(--a);margin:0 auto;padding:.9vh;background:#0d0617c9;border-radius:1.2vh}
+#mbar i{height:1.75vh;border-radius:.35vh;background:var(--c);opacity:.16;transition:opacity .15s}
+#mbar i.si{opacity:1;box-shadow:0 0 1.2vh var(--c)}
+#mono.loco #mcara{animation:loco .18s linear infinite alternate}#mono.loco #mbar{animation:loco .14s linear infinite alternate}
+@keyframes loco{from{transform:translateX(-.35vh) rotate(-2deg)}to{transform:translateX(.35vh) rotate(2deg)}}
+
 </style>
 </head>
 <body>
@@ -279,6 +295,7 @@ textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--foco);
     <section>
       <label class="chk"><input type="checkbox" id="recibe">Recibir temas de los celulares</label>
       <label class="chk"><input type="checkbox" id="parejo">Turnos parejos: nadie canta su segundo tema antes de que los demás canten el primero</label>
+      <label class="chk"><input type="checkbox" id="rea">Reacciones y Monstruómetro mientras alguien canta</label>
       <label class="chk"><input type="checkbox" id="votan">El público vota el veredicto desde el celular</label>
       <label class="chk" id="lrpan"><input type="checkbox" id="rpan">Recibir pancartas de los celulares</label>
       <label>Temas en espera por persona<select id="tope"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="5">5</option><option value="0">Sin límite</option></select></label>
@@ -350,7 +367,7 @@ textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--foco);
 </div>
 <div id="tv" hidden>
   <div id="video"><div id="yt"></div></div>
-  <div id="lados" aria-hidden="true"></div>
+  <canvas id="luces" aria-hidden="true"></canvas><div id="reac" aria-hidden="true"></div><div id="mono" aria-hidden="true"><b>Monstruómetro</b><div id="mcara">😴</div><div id="mdice">Duerme</div><div id="mbar"></div></div><div id="lados" aria-hidden="true"></div>
   <div id="qrtv" hidden><b>Pide tu tema</b><div id="qrs"></div></div>
   <div id="zocalo"><span id="z1"></span><span id="z2"></span></div>
 </div>
@@ -358,7 +375,7 @@ textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--foco);
 <script src="pancartas.js"></script><script src="conexion.js"></script>
 <script>
 'use strict';
-const VERSION='0.16.0';
+const VERSION='0.17.0';
 const $=id=>document.getElementById(id);
 const SUB='La Quinta se mudó a tu living. Pon los temas, reparte los turnos y que el Monstruo decida.';
 const canal=new BroadcastChannel('el-monstruo');
@@ -446,7 +463,7 @@ const fin=(s)=>/[.!?…]$/.test(s)?s:s+'.';
 function panel(){
   $('ver').textContent='versión '+VERSION; document.body.classList.add('pn');
   const CL='el-monstruo-1';
-  let S={cola:[],hist:[],cfg:{voz:'',vol:.8,seg:12,auto:true,full:false,motor:'navegador',elVoz:'',sala:'',recibe:true,rpan:true,votan:true,segv:15,sorpresa:true,sorn:4,pcel:[],parejo:true,tope:3},usadas:{}};
+  let S={cola:[],hist:[],cfg:{voz:'',vol:.8,seg:12,auto:true,full:false,motor:'navegador',elVoz:'',sala:'',recibe:true,rpan:true,votan:true,rea:true,segv:15,sorpresa:true,sorn:4,pcel:[],parejo:true,tope:3},usadas:{}};
   try{const g=JSON.parse(localStorage.getItem(CL)||'null'); if(g)S={...S,...g,cfg:{...S.cfg,...g.cfg}}}catch(e){}
   Son.vol(S.cfg.vol);
   const guardar=()=>{try{localStorage.setItem(CL,JSON.stringify(S))}catch(e){}};
@@ -793,9 +810,10 @@ function panel(){
       c.on('open',()=>{this.cons.set(c,{t:Date.now(),de:''});this.pinta();this.manda(c)});
       c.on('data',async m=>{const o=this.cons.get(c);if(!o||!m||typeof m!=='object')return;o.t=Date.now();const di=d=>{try{c.open&&c.send({r:m.r,d})}catch(e){}};
         if(m.q==='late')return c.open&&c.send({late:1}); if(m.q==='hola'){o.de=String(m.de||'').slice(0,40);this.manda(c);return di({v:1})}
+        if(m.q==='rea')return this.reac(o,m.c);
         let d;try{d=await this.atiende(o,m)}catch(e){d={no:e.message||'Algo falló en el PC. Prueba de nuevo.'}} di(d)});
       const chao=()=>{this.cons.delete(c);this.pinta()}; c.on('close',chao); c.on('error',chao)},
-    foto(de){const t=x=>{const mio=!!de&&x.de===de;return{k:x.k,quien:x.quien,t:x.titulo,mio,mal:!!x.error,...(mio?{dato:x.dato||''}:{})}};return{t:'estado',fase,recibe:S.cfg.recibe,voto:this.urna&&fase==='voto'&&S.cfg.votan?{seg:Math.max(0,(this.urna.fin-Date.now())/1000),de:S.cfg.segv,mio:this.urna.v.get(de)||'',n:this.urna.v.size}:null,res:fase==='premio'&&ahora&&S.hist[0]?.k===ahora.k?S.hist[0].voto:'',pan:this.conPan(),cat:Cat.temas.length,ahora:ahora&&{...t(ahora),...(ahora.sor&&fase==='presenta'?{sor:1,quien:'¡Al micrófono!',t:'El que se la sabe, canta'}:{})},cola:S.cola.map(t)}},
+    foto(de){const t=x=>{const mio=!!de&&x.de===de;return{k:x.k,quien:x.quien,t:x.titulo,mio,mal:!!x.error,...(mio?{dato:x.dato||''}:{})}};return{t:'estado',fase,recibe:S.cfg.recibe,voto:this.urna&&fase==='voto'&&S.cfg.votan?{seg:Math.max(0,(this.urna.fin-Date.now())/1000),de:S.cfg.segv,mio:this.urna.v.get(de)||'',n:this.urna.v.size,mon:ahora?.mon}:null,rea:fase==='canta'&&this.conRea(),res:fase==='premio'&&ahora&&S.hist[0]?.k===ahora.k?S.hist[0].voto:'',pan:this.conPan(),cat:Cat.temas.length,ahora:ahora&&{...t(ahora),...(ahora.sor&&fase==='presenta'?{sor:1,quien:'¡Al micrófono!',t:'El que se la sabe, canta'}:{})},cola:S.cola.map(t)}},
     /* votación: cada celular un voto, se puede cambiar hasta el final; gana la opción con más votos */
     abreVoto(){
       this.cierraVoto(); const tot=S.cfg.segv*1000,u=this.urna={v:new Map(),fin:Date.now()+tot,k:ahora.k};
@@ -806,6 +824,13 @@ function panel(){
     escruta(){const c=this.suma();this.cierraVoto();const g=Object.entries(c).sort((a,b)=>b[1]-a[1]||PREMIOS[b[0]].p-PREMIOS[a[0]].p)[0];votar(g?g[0]:'zafado')}, /* empate: gana el premio más alto; sin ningún voto, Premio al Zafado */
     suma(){const c={};if(this.urna)for(const v of this.urna.v.values())c[v]=(c[v]||0)+1;return c},
     cuenta(){const c=this.suma();document.querySelectorAll('#votos [data-v]').forEach(b=>{b.querySelector('small')?.remove();if(c[b.dataset.v])b.append(el('small',{textContent:c[b.dataset.v]}))})},
+    conRea(){return S.cfg.rea&&!S.cfg.full},
+    /* reacciones: hasta 6 por segundo por celular, y se mandan juntas al TV */
+    reac(o,c){
+      if(fase!=='canta'||!this.conRea()||!c||typeof c!=='object')return; const t=Date.now(); o.cupo=Math.min(7,(o.cupo??7)+(t-(o.tc||t))/1000*6); o.tc=t;
+      for(const k of'afrt'){const n=Math.min(Math.floor(+c[k]||0),Math.floor(o.cupo));if(n>0){o.cupo-=n;this.ra[k]=(this.ra[k]||0)+n}}
+      if(!this.rr)this.rr=setTimeout(()=>{this.rr=0;const c=this.ra;this.ra={};tv('rea',{c,n:this.cons.size})},150)},
+    ra:{},rr:0,
     conPan(){return !!window.Pancartas&&S.cfg.rpan&&(S.cfg.pancartas?.si??true)},
     manda(c){const o=this.cons.get(c);if(o&&c.open)try{c.send(this.foto(o.de))}catch(e){}},
     avisa(){clearTimeout(this.av);this.av=setTimeout(()=>{for(const c of this.cons.keys())this.manda(c)},120)},
@@ -844,6 +869,7 @@ function panel(){
     pancartas(){const l=S.cfg.pcel||[];$('pcelt').hidden=!l.length;$('pcelista').replaceChildren(...[...l].reverse().map(p=>el('li',{className:'can'},el('span',{textContent:p.t}),el('span',{className:'nota',textContent:p.q}),el('button',{type:'button',className:'b mini',textContent:'Quitar',onclick:()=>{S.cfg.pcel=S.cfg.pcel.filter(x=>x!==p);guardar();tv('cfg');this.pancartas()}}))))},
     qr(){const u=urlSala(S.cfg.sala);$('celqr').innerHTML=$('panqr').innerHTML=svgQR(u);$('invita').classList.toggle('no',!S.cfg.recibe);$('celurl').href=u;$('celurl').textContent=u.replace('https://','')}
   };
+  setInterval(()=>{if(fase==='canta'&&Sala.conRea()&&Sala.cons.size)tv('rea',{c:{},n:Sala.cons.size})},2000);
   setInterval(()=>{for(const[c,o]of Sala.cons)if(Date.now()-o.t>40000){Sala.cons.delete(c);try{c.close()}catch(e){}Sala.pinta()}},8000);
   addEventListener('online',()=>Sala.peer?.open||Sala.ini()); addEventListener('pagehide',()=>{try{Sala.peer?.destroy()}catch(e){}}); addEventListener('pageshow',e=>e.persisted&&Sala.ini());
   /* corregir a quién se anuncia, también desde el PC */
@@ -965,7 +991,7 @@ function panel(){
     else if(m.t==='obertura-fin'){if(fase==='obertura')siguiente();return}
     else if(!ahora||m.k!==ahora.k)return;
     else if(m.t==='canta')fase='canta';
-    else if(m.t==='voto'){fase='voto';Sala.abreVoto()}
+    else if(m.t==='voto'){fase='voto';if(ahora&&m.mon!=null)ahora.mon=m.mon;Sala.abreVoto()}
     else if(m.t==='sin-voto'){votar('zafado');return}
     else if(m.t==='premio-fin'){siguiente();return}
     else if(m.t==='error'){
@@ -997,8 +1023,8 @@ function panel(){
         el('div',{className:'ac'},bt('↑','Subir',mv(-1),!i),bt('↓','Bajar',mv(1),i===S.cola.length-1),bt('Editar','Editar el anuncio de',()=>editar(x)),bt('✕','Quitar',()=>{S.cola.splice(i,1);pintar()})));
     }):[el('li',{className:'nota',textContent:'Todavía no hay nadie. Agrega el primer tema.'})]));
     f('shist',S.hist.length);
-    $('hist').replaceChildren(...S.hist.map(x=>{const b=el('button',{className:'b mini',textContent:'¡Otra, otra!',onclick:()=>{const{voto,k,...r}=x;meter(r)}});
-      return el('li',{},el('div',{},el('b',{textContent:x.quien}),el('span',{textContent:x.titulo}),el('div',{className:'nota',textContent:PREMIOS[x.voto].t.replace(/[¡!]/g,'')||'Sin veredicto'})),b)}));
+    $('hist').replaceChildren(...S.hist.map(x=>{const b=el('button',{className:'b mini',textContent:'¡Otra, otra!',onclick:()=>{const{voto,k,sor,mon,...r}=x;meter(r)}});
+      return el('li',{},el('div',{},el('b',{textContent:x.quien}),el('span',{textContent:x.titulo}),el('div',{className:'nota',textContent:(PREMIOS[x.voto].t.replace(/[¡!]/g,'')||'Sin veredicto')+(x.mon!=null?`. Monstruómetro: ${x.mon}%`:'')})),b)}));
     $('gente').replaceChildren(...[...new Set([...S.hist,...S.cola].map(x=>x.quien))].map(q=>el('option',{value:q})));
     if(ab)tv('sig',{sig:proximo()}); Sala.avisa(); Par.pinta();
   }
@@ -1040,7 +1066,7 @@ function panel(){
   $('cana').onclick=async()=>{const t=$('cann').value.trim(),v=idDe(t),m=t.match(/(UC[\w-]{22})/),h=t.match(/@[\w.-]+/),ref=v?'v:'+v:m?m[1]:h?h[0]:'';if(!ref)return $('cane').textContent='Escribe el @ del canal o pega el enlace de un video.';
     if(!Cat.datos)Cat.datos={canales:[],v:[],mios:[]};if(Cat.datos.mios.includes(ref)||CANALES.some(c=>c[0]===ref))return $('cane').textContent='Ese canal ya está.';Cat.datos.mios.push(ref);$('cann').value='';await Cat.actualiza(!Cat.datos.v.length).catch(()=>{});if(!Cat.datos.canales.some(c=>c.ref===ref)&&!Cat.avance){Cat.datos.mios=Cat.datos.mios.filter(r=>r!==ref);$('cane').textContent='No encontré ese canal, o ya estaba en la lista.'}};
   pintaCanales();
-  $('recibe').checked=S.cfg.recibe; $('recibe').onchange=e=>{cfg('recibe',e.target.checked);Sala.qr();Sala.avisa()}; $('vots').value=$('votv').textContent=S.cfg.segv; $('vots').oninput=e=>{cfg('segv',+e.target.value);$('votv').textContent=S.cfg.segv}; $('sor').checked=S.cfg.sorpresa; $('sor').onchange=e=>cfg('sorpresa',e.target.checked); $('sorn').value=S.cfg.sorn; $('sorn').onchange=e=>{cfg('sorn',+e.target.value);Par.cuenta();guardar()}; $('votan').checked=S.cfg.votan; $('votan').onchange=e=>cfg('votan',e.target.checked); $('rpan').checked=S.cfg.rpan; $('rpan').onchange=e=>{cfg('rpan',e.target.checked);Sala.avisa()}; $('lrpan').hidden=!window.Pancartas; $('parejo').checked=S.cfg.parejo; $('parejo').onchange=e=>cfg('parejo',e.target.checked); $('tope').value=String(S.cfg.tope); $('tope').onchange=e=>cfg('tope',+e.target.value);
+  $('recibe').checked=S.cfg.recibe; $('recibe').onchange=e=>{cfg('recibe',e.target.checked);Sala.qr();Sala.avisa()}; $('vots').value=$('votv').textContent=S.cfg.segv; $('vots').oninput=e=>{cfg('segv',+e.target.value);$('votv').textContent=S.cfg.segv}; $('sor').checked=S.cfg.sorpresa; $('sor').onchange=e=>cfg('sorpresa',e.target.checked); $('sorn').value=S.cfg.sorn; $('sorn').onchange=e=>{cfg('sorn',+e.target.value);Par.cuenta();guardar()}; $('rea').checked=S.cfg.rea; $('rea').onchange=e=>{cfg('rea',e.target.checked);Sala.avisa()}; $('votan').checked=S.cfg.votan; $('votan').onchange=e=>cfg('votan',e.target.checked); $('rpan').checked=S.cfg.rpan; $('rpan').onchange=e=>{cfg('rpan',e.target.checked);Sala.avisa()}; $('lrpan').hidden=!window.Pancartas; $('parejo').checked=S.cfg.parejo; $('parejo').onchange=e=>cfg('parejo',e.target.checked); $('tope').value=String(S.cfg.tope); $('tope').onchange=e=>cfg('tope',+e.target.value);
   Sala.qr(); Sala.ini();
   window.Pancartas?.panel({cfg,S,tv});
   pintar(); tv('ping'); arranca();
@@ -1356,7 +1382,7 @@ function escenario(){
         for(const d of['3','2','1']){if(salta())break;num=d;M.led.gran=true;M.led.num=d;M.numT=performance.now()/1000;Son.tic(d==='1');M.flash=.12;await esp(800);if(n!==turno)return}
         break}
     }
-    callar(); fase='canta'; pn('canta'); M.decir('','',''); M.chispas(22); Son.aplauso(2.2,.6); M.animo('ovacion');
+    Object.assign(R,{v:0,max:0,loco:0,listo:true,hubo:false}); $('mono').classList.remove('loco'); callar(); fase='canta'; pn('canta'); M.decir('','',''); M.chispas(22); Son.aplauso(2.2,.6); M.animo('ovacion');
     try{yt.setVolume(100);yt.unMute();yt.playVideo()}catch(e){}
     await esp(3500); if(n===turno&&fase==='canta'&&!$('zocalo').classList.contains('on'))verVideo(true);
   }
@@ -1375,7 +1401,7 @@ function escenario(){
     await arranca(n,10,()=>ya,()=>hablo);
   }
   async function voto(){
-    const n=++turno; fase='voto'; verVideo(false); M.animo('ovacion'); M.camara(...PRES); Son.aplauso(3,.5); pn('voto');
+    const n=++turno; fase='voto'; verVideo(false); M.animo('ovacion'); M.camara(...PRES); Son.aplauso(3,.5); pn('voto',{mon:R.hubo?Math.round(R.max):null}); $('reac').replaceChildren();
     M.decir('Terminó de cantar',it.quien,'¿Qué dice el Monstruo?'); await esp(700); parar();
     await esp((C.segv||15)*1000+4000); if(n===turno)pn('sin-voto'); /* sólo si el panel no contestó */
   }
@@ -1404,10 +1430,44 @@ function escenario(){
     const n=++turno; M.animo('mira'); M.camara(...PRES); M.decir('Prueba de sonido','Uno, dos, tres','Ajusta los micrófonos en el mezclador'); Son.fanfarria(); await esp(2600); if(n!==turno)return;
     await hablar('Probando, probando. Uno, dos, tres. ¿Se escucha allá atrás, junto al refrigerador?'); if(n!==turno)return; Son.aplauso(3); await esp(3000); if(n===turno)descanso({});
   }
+  /* ---- Monstruómetro: las reacciones de los celulares vuelan a los costados y despiertan al Monstruo ---- */
+  const REA={a:['👏',1],f:['🔥',1.2],r:['😂',.7],t:['🍅',-.9]}, CARAS=[[0,'😴','Duerme'],[14,'😐','Abre un ojo'],[38,'😮','Se entusiasma'],[68,'🤩','¡Ruge!'],[97,'🤯','¡Se volvió loco!']];
+  const R={v:0,max:0,n:0,visto:0,loco:0,listo:true,hubo:false}; let bengalas=[];
+  const barras=Array.from({length:18},(_,i)=>{const b=document.createElement('i');b.style.setProperty('--c',i<7?'#8f5bff':i<13?'#ff8a2a':'#ffd23e');$('mbar').prepend(b);return b});
+  const margen=()=>{const r=$('video').getBoundingClientRect();return{r,m:Math.min(r.left,innerWidth-r.right)}};
+  const hayRea=()=>fase==='canta'&&!C.full&&$('video').classList.contains('on')&&margen().m>innerWidth*.07;
+  function reac(m){
+    if(fase!=='canta')return; R.n=m.n; R.visto=performance.now(); const ve=hayRea(); let d=0;
+    for(const k in m.c){const q=REA[k];if(!q)continue;R.hubo=true;R.v=Math.max(0,Math.min(100,R.v+q[1]*m.c[k]*18/Math.max(3,R.n)));if(ve)for(let i=0;i<m.c[k];i++)setTimeout(()=>vuela(q[0]),d++*70)}
+    R.max=Math.max(R.max,R.v); if(R.v>98&&R.listo&&ve)locura()}
+  function vuela(e,sube=1){
+    const c=$('reac'); if(c.childElementCount>70||!hayRea())return; const{r,m}=margen(),izq=Math.random()<.42,t=innerHeight*(.05+Math.random()*.035),x=izq?Math.random()*(m-t*1.25):r.right+Math.random()*(innerWidth-r.right-t*1.25);
+    const d=document.createElement('span'); d.textContent=e; Object.assign(d.style,{left:x+'px',fontSize:t+'px',bottom:(izq?16:34)+Math.random()*5+'vh'}); d.style.setProperty('--dx',(Math.random()*2-1)*m*.12+'px'); d.style.setProperty('--g',(Math.random()*50-25)+'deg'); d.style.setProperty('--h',-(izq?52:42)*sube-Math.random()*12+'vh'); d.style.animationDuration=2+Math.random()*1.2+'s';
+    d.onanimationend=()=>d.remove(); c.append(d)}
+  function locura(){ /* tope: fuegos artificiales detrás del video, sin taparlo */
+    R.listo=false; R.loco=performance.now()+6000; M.flash=.7; M.confeti(200); M.chispas(40); $('mono').classList.add('loco'); zocalo();
+    for(let i=0;i<26;i++)setTimeout(()=>vuela(['🔥','👏','🤯','🎉'][i%4],1.1),i*110);
+    for(let i=0;i<11;i++)setTimeout(()=>{if(hayRea())bengala(i%2)},i*430)}
+  const luz=$('luces'),lx=luz.getContext('2d');
+  function bengala(der){const{r,m}=margen(),x=der?innerWidth-m*(.25+Math.random()*.75):m*(.25+Math.random()*.75),y=innerHeight*(.1+Math.random()*.36),c=['255,190,80','190,140,255','255,120,60','255,240,215'][Math.random()*4|0],f=innerHeight*.0062*(.8+Math.random()*.5),era=bengalas.length;
+    for(let i=0;i<64;i++){const a=Math.random()*6.283,u=f*(.35+Math.random()*.75);bengalas.push({x,y,vx:Math.cos(a)*u,vy:Math.sin(a)*u,v:1,k:.011+Math.random()*.009,c})} if(!era)cuadroLuz()}
+  function cuadroLuz(){
+    if(luz.width!==innerWidth||luz.height!==innerHeight){luz.width=innerWidth;luz.height=innerHeight}
+    lx.globalCompositeOperation='destination-out';lx.fillStyle='#0000002e';lx.fillRect(0,0,luz.width,luz.height);
+    bengalas=bengalas.filter(p=>p.v>0); if(!bengalas.length||fase!=='canta'){bengalas=[];lx.clearRect(0,0,luz.width,luz.height);return}
+    const{r}=margen(); lx.save(); lx.beginPath(); lx.rect(0,0,luz.width,luz.height); lx.rect(r.left,r.top,r.width,r.height); lx.clip('evenodd'); lx.globalCompositeOperation='lighter'; lx.lineCap='round';
+    for(const p of bengalas){const a=p.x,b=p.y;p.x+=p.vx;p.y+=p.vy;p.vx*=.972;p.vy=p.vy*.972+innerHeight*.00006;p.v-=p.k;lx.strokeStyle=`rgba(${p.c},${Math.max(0,p.v)})`;lx.lineWidth=innerHeight*.0034;lx.beginPath();lx.moveTo(a,b);lx.lineTo(p.x,p.y);lx.stroke()}
+    lx.restore(); requestAnimationFrame(cuadroLuz)}
+  setInterval(()=>{
+    R.v=performance.now()<R.loco-2200?100:Math.max(0,R.v*.982-.06); if(!R.listo&&R.v<55){R.listo=true;$('mono').classList.remove('loco')}
+    const on=hayRea()&&performance.now()-R.visto<7000, c=$('mono'); c.classList.toggle('on',on); if(!on)return;
+    const{r,m}=margen(),a=Math.min(m*.5,innerHeight*.1); c.style.left=m/2+'px'; c.style.setProperty('--a',a+'px');
+    const n=Math.round(R.v/100*barras.length); barras.forEach((b,i)=>b.classList.toggle('si',i<n)); const q=CARAS.findLast(x=>R.v>=x[0]); if($('mcara').textContent!==q[1]){$('mcara').textContent=q[1];$('mdice').textContent=q[2];$('mcara').animate([{transform:'scale(1.6)'},{transform:'none'}],{duration:380,easing:'ease-out'})}
+  },100);
   function zocalo(){
     let q=0; try{q=yt.getDuration()-yt.getCurrentTime()}catch(e){}
     const p=!!(fase==='canta'&&sig&&q>0&&q<30);
-    $('zocalo').classList.toggle('pronto',p); if(it)$('z1').textContent=it.sor&&it.quien==='Micrófono Valiente'?`¡Se la sabe! ${it.titulo}`:`${it.quien} canta ${it.titulo}`; $('z2').textContent=sig?(p?`¡Prepárate, ${sig}!`:`Después viene ${sig}`):'';
+    $('zocalo').classList.toggle('pronto',p); if(it)$('z1').textContent=it.sor&&it.quien==='Micrófono Valiente'?`¡Se la sabe! ${it.titulo}`:`${it.quien} canta ${it.titulo}`; if(it&&performance.now()<R.loco)$('z1').textContent=`¡El Monstruo se volvió loco con ${it.quien}!`; $('z2').textContent=sig?(p?`¡Prepárate, ${sig}!`:`Después viene ${sig}`):'';
   }
   setInterval(()=>{ if(!listo)return; let cur=0,dur=0; try{cur=yt.getCurrentTime()||0;dur=yt.getDuration()||0}catch(e){} zocalo(); pn('latido',{fase,it,cur,dur})},1000);
 
@@ -1427,6 +1487,7 @@ function escenario(){
     else if(m.t==='obertura')obertura();
     else if(m.t==='prueba')prueba();
     else if(m.t==='pancarta')m.texto?pancartas?.pide(m.texto):pancartas?.levanta();
+    else if(m.t==='rea')reac(m);
     else if(m.t==='votos'){if(fase==='voto'){M.led.a=m.cel?'Vota desde tu celular':'Terminó de cantar';M.led.c=m.n?`${m.n} ${m.n===1?'voto':'votos'}`:'¿Qué dice el Monstruo?';M.led.barra=m.f}}
     else if(m.t==='sig'){sig=m.sig;zocalo()}
     else if(m.t==='pausa')yt.pauseVideo(); else if(m.t==='sigue')yt.playVideo();

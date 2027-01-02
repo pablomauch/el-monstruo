@@ -106,6 +106,16 @@ dialog .b{width:100%;min-height:54px;font-size:20px;margin-top:8px}
 #vvo button.si{border-color:var(--foco)}#vvo.ya button:not(.si){opacity:.5}
 #vvo .pifia{background:#8e2140}#vvo .ovacion{background:#5a2a7e}#vvo .plata{background:#59647f}#vvo .oro{background:#b5500e}#vvo .pelicano{background:#ffb22e;color:#2a1000}
 #vvn{margin-top:14px;font-size:19px}
+#rea{position:fixed;z-index:3;left:0;right:0;bottom:calc(63px + env(safe-area-inset-bottom));background:#1e1031;border-top:1px solid #3a1c5c;padding:8px 12px 10px}
+#rea[hidden]{display:none}
+#rea p{text-align:center;color:var(--tenue);font-size:16px;margin-bottom:6px}
+#rea>div{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:620px;margin:auto}
+#rea button{border:0;border-radius:12px;background:#3a1c5c;min-height:64px;font-size:36px;line-height:1;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#rea button:active{background:#6a36a0;transform:scale(.94)}
+.rv{position:fixed;z-index:4;font-size:34px;pointer-events:none;animation:rv .9s ease-out forwards}
+@keyframes rv{to{transform:translate(var(--x),-190px) scale(1.5);opacity:0}}
+body:has(#app input:focus) #rea{display:none}
+.conrea #app{padding-bottom:calc(214px + env(safe-area-inset-bottom))}
 .vacio{padding:26px 0;color:var(--tenue)}
 .mal{color:#ffb3b3}
 </style></head><body>
@@ -124,6 +134,7 @@ dialog .b{width:100%;min-height:54px;font-size:20px;margin-top:8px}
     <label>Tu mensaje<input type="text" id="msg" maxlength="60" autocomplete="off" placeholder="Vine por el asado"></label>
     <button class="b fuerte" id="alza">Levantar pancarta</button><p id="pav" class="nota" role="status"></p><p class="nota" style="margin:16px 0 10px">O parte de una idea:</p><div class="quienes" id="ideas"></div></form><p id="pno" class="vacio" hidden>Por ahora no se reciben pancartas.</p></section>
 </main>
+<div id="rea" hidden><p id="rt">Reacciona y despierta al Monstruo</p><div><button type="button" data-k="a" aria-label="Aplauso">👏</button><button type="button" data-k="f" aria-label="Fuego">🔥</button><button type="button" data-k="r" aria-label="Risa">😂</button><button type="button" data-k="t" aria-label="Tomate">🍅</button></div></div>
 <nav id="barra" hidden><button type="button" id="bt">Elegir tema</button><button type="button" id="bc">La cola</button><button type="button" id="bp">Pancarta</button></nav>
 <dialog id="hoja"></dialog>
 <script src="conexion.js"></script>
@@ -187,18 +198,23 @@ function hoja(t,azar){
   h.replaceChildren(f); if(!h.open)h.showModal(); b.focus()}
 $('hoja').onclick=e=>{if(e.target===$('hoja'))$('hoja').close()};
 
+/* ---- reacciones: se juntan y viajan cuatro veces por segundo ---- */
+let rc={},rtm=0; const conRea=()=>{const s=!!E?.rea&&!votando&&!$('app').hidden;$('rea').hidden=!s;document.body.classList.toggle('conrea',s)};
+for(const b of $('rea').querySelectorAll('button'))b.onclick=()=>{const k=b.dataset.k,r=b.getBoundingClientRect(),s=el('span',{className:'rv',textContent:b.textContent});rc[k]=(rc[k]||0)+1;s.style.left=r.left+r.width/2-17+'px';s.style.top=r.top+'px';s.style.setProperty('--x',Math.random()*70-35+'px');s.onanimationend=()=>s.remove();document.body.append(s);navigator.vibrate?.(12);
+  if(!rtm)rtm=setTimeout(()=>{rtm=0;const c=rc;rc={};if(Red.con?.open)try{Red.con.send({q:'rea',c})}catch(e){}},250)};
+
 /* ---- votación ---- */
 const PR={pifia:'Pifiadera',ovacion:'Ovación',plata:'Antorcha de plata',oro:'Antorcha de oro',pelicano:'Pelícano de Oro'}; let vFin=0,votando=false;
 function urna(){const v=E.voto,abre=!!v&&!votando;
   if(!v){if(votando){votando=false;ver(tab)}return}
-  votando=true; vFin=Date.now()+v.seg*1000; $('vvq').textContent='¿Qué se merece '+(E.ahora?.quien||'')+'?'; $('vvt').textContent=E.ahora?.t||'';
+  votando=true; vFin=Date.now()+v.seg*1000; $('vvq').textContent='¿Qué se merece '+(E.ahora?.quien||'')+'?'; $('vvt').textContent=(E.ahora?.t||'')+(v.mon!=null?`. El Monstruómetro llegó a ${v.mon}%.`:'');
   if(abre){$('vvo').replaceChildren(...Object.entries(PR).map(([k,t])=>{const b=el('button',{type:'button',className:k,textContent:t,onclick:async()=>{marca(k);const d=await Red.pide({q:'voto',v:k});if(d.no)$('vvn').textContent=d.no}});b.dataset.v=k;return b}));ver(tab);navigator.vibrate?.([120,60,120])}
   marca(v.mio); $('vvn').textContent=v.mio?`Voto recibido. Puedes cambiarlo hasta que cierre. ${v.n} ${v.n===1?'voto':'votos'} en total.`:'Gana la opción con más votos.'}
 function marca(k){$('vvo').className=k?'ya':'';for(const b of $('vvo').children){b.classList.toggle('si',b.dataset.v===k);b.setAttribute('aria-pressed',b.dataset.v===k)}}
 setInterval(()=>{if(votando)$('vvb').style.width=Math.max(0,Math.min(100,(vFin-Date.now())/(10*(E.voto?.de||15))))+'%'},100);
 
 /* ---- la cola en vivo ---- */
-function estado(m){const sin=E&&!E.cat&&m.cat;E=m;if(sin&&!$('q').value)Vista.pinta(history.state);cola();urna()}
+function estado(m){const sin=E&&!E.cat&&m.cat;E=m;if(sin&&!$('q').value)Vista.pinta(history.state);cola();urna();conRea()}
 function cola(){
   if(!E)return; const v=E.cola.filter(x=>!x.mal),i=v.findIndex(x=>x.mio),yo=E.ahora?.mio&&['presenta','canta'].includes(E.fase),t=$('turno');
   const s=E.ahora?.sor?'¡Paréntesis! El que se la sabe, canta. ¡Corre al micrófono!':E.res==='zafado'?`¡Premio al Zafado para ${E.ahora?.quien}! Nadie votó.`:E.res&&PR[E.res]?`¡${PR[E.res]} para ${E.ahora?.quien}!`:yo?(E.fase==='presenta'?'¡Te toca! Al escenario.':'Estás en escena.'):i===0?'Eres el próximo. Acércate al escenario.':i>0?`Te toca después de ${i===1?'un tema':i+' temas'} más.`:''; t.hidden=!s;t.textContent=s;t.className=yo||i===0||E.ahora?.sor?'ya':'';
@@ -218,9 +234,9 @@ $('bt').onclick=()=>ver('t');$('bc').onclick=()=>ver('c');$('bp').onclick=()=>ve
 const papel=()=>{$('papel').textContent=($('msg').value.trim()||'Vine por el asado').toLocaleUpperCase('es');$('papel').classList.toggle('vacia',!$('msg').value.trim())}; $('msg').oninput=()=>{$('pav').textContent='';papel()};
 function ideas(){const c=(E?.ahora?.quien||E?.cola[0]?.quien||'').split(' ')[0],l=[...(c?[`¡${c} presidente!`,`${c}, fírmame el yeso`,`¡El Pelícano para ${c}!`]:[]),'¡Otra, otra!','Devuelvan el micrófono','Mamá, estoy en el festival'];$('ideas').replaceChildren(...l.map(t=>el('button',{type:'button',textContent:t,onclick:()=>{$('msg').value=t;$('pav').textContent='';papel()}})));papel()}
 $('fp').onsubmit=async e=>{e.preventDefault();const s=$('msg').value.trim();if(!s)return $('msg').focus();$('alza').disabled=true;const d=await Red.pide({q:'pancarta',s,quien:nombre});$('alza').disabled=false;$('pav').className='nota'+(d.no?' mal':'');$('pav').textContent=d.no||{ya:'Enviada. Mira el TV: sale en unos segundos.',luego:'Lista. La levantan apenas termine este tema.',guarda:'Guardada. Sale cuando empiece el festival.'}[d.ok];if(!d.no){$('msg').value='';papel()}};
-function entra(){$('entra').hidden=true;$('app').hidden=$('barra').hidden=false;$('yo').replaceChildren(el('b',{textContent:nombre}),el('span',{textContent:'Cambiar'}));$('yo').setAttribute('aria-label','Cambiar nombre: '+nombre);ver(tab);if(!Red.peer){history.replaceState(null,'');Red.aviso('Conectando con el karaoke…');Red.conecta()}}
+function entra(){$('entra').hidden=true;$('app').hidden=$('barra').hidden=false;$('yo').replaceChildren(el('b',{textContent:nombre}),el('span',{textContent:'Cambiar'}));$('yo').setAttribute('aria-label','Cambiar nombre: '+nombre);ver(tab);conRea();if(!Red.peer){history.replaceState(null,'');Red.aviso('Conectando con el karaoke…');Red.conecta()}}
 $('entra').onsubmit=e=>{e.preventDefault();const n=$('nom').value.replace(/\s+/g,' ').trim();if(!n)return;nombre=n;pon('nombre',n);anota(n);entra()};
-$('yo').onclick=()=>{$('app').hidden=$('barra').hidden=true;$('entra').hidden=false;$('nom').value=nombre;$('nom').focus()};
+$('yo').onclick=()=>{$('app').hidden=$('barra').hidden=true;conRea();$('entra').hidden=false;$('nom').value=nombre;$('nom').focus()};
 const parte=()=>{if(nombre)entra();else $('entra').hidden=false};
 if(sala==='demo'){const j=el('script',{src:'demo-cel.js',onload:parte});document.head.append(j)}
 else if(!/^[a-z0-9]{8}$/.test(sala)){$('entra').hidden=false;$('entra').replaceChildren(el('h1',{textContent:'El Monstruo'}),el('p',{textContent:'Falta el código del festival. Escanea el QR que aparece en el TV.'}))}else parte();
